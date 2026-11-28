@@ -107,7 +107,7 @@ def test_fetch_and_extract_content_blocks_private_literal_hosts():
 
 
 def test_fetch_and_extract_content_does_not_follow_redirects():
-    with patch("src.agent.tools.content_extraction._pinned_get", return_value=_mock_response(status_code=302)) as mock_get:
+    with patch("src.agent.tools.content_extraction._pinned_get", return_value=_mock_response(status_code=302)):
         result = fetch_and_extract_content("https://example.com/redirect")
     assert result["error"] == "redirects are not followed"
 

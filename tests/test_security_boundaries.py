@@ -60,8 +60,9 @@ def test_oversized_tool_input_is_not_executed(monkeypatch):
 
 
 def test_dns_rebinding_pins_destination_and_tls_hostname(monkeypatch):
-    from src.agent.tools.content_extraction import _pinned_get, _resolve_public_http_url
     import requests
+
+    from src.agent.tools.content_extraction import _pinned_get, _resolve_public_http_url
     seen = {}
     monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
     ip, host, err = _resolve_public_http_url("https://example.com/path?q=1")
