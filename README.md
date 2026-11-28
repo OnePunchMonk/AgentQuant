@@ -8,6 +8,10 @@ AgentQuant is a research harness for agents that propose experiments, test them,
 
 Quantitative strategies are the first testbed. The research question is whether an agent gets better at choosing experiments, or just runs more of them. **Validated autonomous self-improvement remains an open question.**
 
+## Two repositories
+
+This repo is the package: code, tests, and the CLI. Everything else lives in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts): design docs and diagrams, notebooks, the Streamlit dashboard, benchmark and experiment scripts with their raw results, experimental modules that are not wired into the package, and the text of closed issues. Work that passes its experiment is moved into this repo; work that does not stays there.
+
 ## What you can do
 
 - **Run bounded research loops.** Generate candidate strategies, backtest them, inspect failures, and evaluate the selected candidate on a later holdout.
