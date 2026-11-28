@@ -581,3 +581,39 @@ def test_partial_oos_fields_are_hidden_until_the_window_closes(tmp_path):
     assert (early.oos_end, early.oos_return, early.oos_failure_mode) == (None, None, None)
     late = svc.visible_trials(MemoryQuery(as_of="2021-06-01"))[0]
     assert (late.oos_end, late.oos_return, late.oos_failure_mode) == ("2021-01-01", 0.2, "oos_decay")
+
+
+def test_batch_matches_individual_writes_with_replacements(tmp_path):
+    batch = MemoryService(str(tmp_path / "batch.db"), mode="read_write")
+    individual = MemoryService(str(tmp_path / "individual.db"), mode="read_write")
+    old = _trial(run_id="old", oos_sharpe=0.8, oos_end="2021-12-31")
+    for svc in (batch, individual):
+        svc.record_trial(old)
+    replacement = _trial(run_id="replacement")
+    replacement.trial_id = old.trial_id
+    first = _trial(run_id="first")
+    last = _trial(run_id="last", data_end="2022-01-01")
+    last.trial_id = first.trial_id
+    trials = [first, replacement, last, _trial(run_id="other")]
+
+    assert batch.record_trials(trials) == [individual.record_trial(t) for t in trials]
+    for cutoff in (None, "2021-12-31"):
+        assert batch.visible_trials(_query(cutoff)) == individual.visible_trials(_query(cutoff))
+    for trial in trials:
+        assert batch.get_trial(trial.trial_id) == individual.get_trial(trial.trial_id)
+    assert batch.get_trial(old.trial_id).oos_sharpe is None
+    assert batch.get_trial(first.trial_id).run_id == "last"
+
+
+def test_batch_rolls_back_on_database_constraint_failure(tmp_path):
+    svc = _svc(tmp_path)
+    existing = _trial(run_id="existing")
+    svc.record_trial(existing)
+    replacement = _trial(run_id="replacement")
+    replacement.trial_id = existing.trial_id
+    invalid = _trial(run_id="invalid")
+    invalid.asset = None
+    with pytest.raises(sqlite3.IntegrityError):
+        svc.record_trials([replacement, _trial(run_id="new"), invalid])
+    assert svc.visible_trials(_query(None)) == [svc.get_trial(existing.trial_id)]
+    assert svc.get_trial(existing.trial_id).run_id == "existing"

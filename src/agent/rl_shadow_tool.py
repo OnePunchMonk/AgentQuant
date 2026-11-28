@@ -62,6 +62,11 @@ def advise(
 
     selected_policy = policy or sidecar.HeuristicPolicy()
     bounded = list(candidates[:max_candidates])
+    if any(not isinstance(c.grid_index, int) or isinstance(c.grid_index, bool)
+           or not 0 <= c.grid_index < observation.grid_size for c in bounded):
+        raise sidecar.ActionOutOfSpace("candidate index is outside the observation grid")
+    if len({c.grid_index for c in bounded}) != len(bounded):
+        raise sidecar.ActionOutOfSpace("candidate indices must be unique")
     action = selected_policy.act(observation, bounded)
     by_index = {candidate.grid_index: candidate for candidate in bounded}
     if not by_index:

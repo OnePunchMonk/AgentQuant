@@ -619,6 +619,15 @@ def test_empty_candidate_menu_rejected():
         rl_shadow_tool.advise(obs, [])
 
 
+def test_advisory_rejects_invalid_or_duplicate_indices():
+    obs, candidates = _inputs()
+    invalid = sidecar.Candidate(candidates[0].source, 10**9, candidates[0].params)
+    with pytest.raises(sidecar.ActionOutOfSpace):
+        rl_shadow_tool.advise(obs, [invalid])
+    with pytest.raises(sidecar.ActionOutOfSpace):
+        rl_shadow_tool.advise(obs, [candidates[0], candidates[0]])
+
+
 def test_idea_sidecar_tools_filter_future_failures_and_emit_provenance():
     registry = make_idea_sidecar_registry()
     result = registry.call(ToolRequest(

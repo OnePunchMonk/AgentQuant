@@ -4,13 +4,15 @@ Thanks for helping improve AgentQuant. For large changes, open an issue first to
 
 ## Setup
 
-Follow the [install steps in the README](README.md#install-and-try-it), then install the development dependencies:
+Follow the [offline Quick start in the README](README.md#quick-start) to create an environment and install the base package. For development checks, install the development extra:
 
 ```bash
-python -m pip install -e ".[dev,llm]"
+python -m pip install -e ".[dev]"
 ```
 
-API keys are optional for the offline tests. Never commit keys or `.env` files.
+The offline demo and tests do not require API keys. Install the optional `llm` extra only when working on provider-backed features; credentials are still optional for the offline workflow. Never commit keys or `.env` files.
+
+For a compact example of the complete offline research decision, see the [versioned sample report and raw run artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/onboarding).
 
 ## Before opening a pull request
 
