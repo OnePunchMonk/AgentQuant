@@ -15,6 +15,19 @@ from src.strategies.momentum import create_momentum_signals
 from src.strategies.strategy_registry import STRATEGY_REGISTRY, get_strategy_function
 from tests.helpers import make_ohlcv
 
+_REGISTERED_CUT_DATE_PARAMS = {
+    "momentum": {"fast_window": 10, "slow_window": 40},
+    "mean_reversion": {"window": 20, "num_std": 2.0},
+    "volatility": {"window": 21, "vol_threshold": 0.5},
+    "trend_following": {"short_window": 10, "medium_window": 30, "long_window": 50},
+    "breakout": {"window": 20, "threshold_pct": 0.02},
+    "regime_based": {
+        "regime_data": "bull",
+        "momentum_params": {"fast_window": 10, "slow_window": 40},
+        "mean_reversion_params": {"window": 20, "num_std": 2.0},
+    },
+}
+
 warnings.filterwarnings("ignore", category=FutureWarning)
 
 
@@ -75,6 +88,22 @@ def test_momentum_passes_future_truncation_cut_dates():
         ["SPY"],
         "momentum",
         {"fast_window": 10, "slow_window": 40},
+        eval_start,
+        n_cuts=5,
+    )
+
+
+@pytest.mark.parametrize("strategy_name", list(STRATEGY_REGISTRY.keys()))
+def test_registered_strategies_pass_future_truncation_cut_dates(strategy_name):
+    """#48 M4: every registry strategy must not lookahead on synthetic OHLCV."""
+    params = _REGISTERED_CUT_DATE_PARAMS[strategy_name]
+    df = make_ohlcv(n=600, trend=0.001, seed=12)
+    eval_start = df.index[260 if strategy_name == "regime_based" else 180]
+    assert_equity_invariant_to_future_truncation(
+        {"SPY": df},
+        ["SPY"],
+        strategy_name,
+        params,
         eval_start,
         n_cuts=5,
     )

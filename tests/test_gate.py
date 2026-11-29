@@ -217,3 +217,28 @@ def test_prospective_dry_run_writes_ledger(tmp_path):
     assert ledger.exists()
     assert board.exists()
     assert result["aggregate"]["n_reveals"] == 1
+
+
+def test_prospective_ledger_commit_reveal_chain(tmp_path):
+    from prospective.dry_run import run_dry_run
+    from src.gate import Ledger
+
+    ledger = tmp_path / "ledger.jsonl"
+    run_dry_run(ledger_path=ledger, leaderboard_path=tmp_path / "board.md")
+    entries = Ledger(ledger).entries()
+    types = [e["type"] for e in entries]
+    assert types.count("commit") == 1
+    assert types.count("reveal") == 1
+    Ledger(ledger).verify()
+
+
+def test_prospective_commit_tamper_breaks_ledger(tmp_path):
+    from prospective.dry_run import run_dry_run
+    from src.gate import Ledger, LedgerIntegrityError
+
+    ledger = tmp_path / "ledger.jsonl"
+    run_dry_run(ledger_path=ledger, leaderboard_path=tmp_path / "board.md")
+    text = ledger.read_text()
+    ledger.write_text(text.replace("dry-run-harness", "tampered-harness", 1))
+    with pytest.raises(LedgerIntegrityError):
+        Ledger(ledger).verify()
