@@ -310,3 +310,21 @@ def test_tool_path_parser_rejects_off_grid_proposals():
     text = '[{"fast_window": 3, "slow_window": 17}, {"fast_window": 10, "slow_window": 30, "confidence": 0.7}]'
     parsed = _parse_proposals_from_text(text, "momentum")
     assert [p.params for p in parsed] == [{"fast_window": 10, "slow_window": 30}]
+
+
+@pytest.mark.parametrize("flags,expected", [
+    (["ok", "ok"], "ok"),
+    (["ok", "failed"], "partial"),
+    (["failed", "failed"], "failed"),
+])
+def test_dev_status_reports_failed_candidates_without_changing_holdout_status(flags, expected):
+    cands = [search_arms.Candidate(params={"i": i}, dev_sharpe=None if f == "failed" else 1.0,
+                                   status=f, generation_method="t") for i, f in enumerate(flags)]
+    res = search_arms.EpisodeResult(
+        arm="a", episode_id="e", seed=0, candidates=cands, winner_params=None,
+        holdout_net_return=0.1, holdout_max_drawdown=0.0, holdout_turnover=0.0,
+        tool_calls=0, wall_time_s=0.0, status="ok")
+    row = res.to_dict()
+    assert row["dev_status"] == expected
+    assert row["status"] == "ok"
+    assert row["n_failed"] == flags.count("failed")

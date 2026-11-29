@@ -77,7 +77,19 @@ class EpisodeResult:
     holdout_turnover: Any
     tool_calls: int
     wall_time_s: float
-    status: str  # "ok" | "missing"
+    status: str  # "ok" | "missing": whether the sealed holdout was graded
+
+    @property
+    def dev_status(self) -> str:
+        """Dev-window evaluation health, separate from the holdout ``status``.
+
+        "ok" when every candidate evaluated, "partial" when some failed (for
+        example insufficient warmup bars), "failed" when none evaluated.
+        """
+        failed = sum(1 for c in self.candidates if c.status == "failed")
+        if failed == 0:
+            return "ok"
+        return "failed" if failed == len(self.candidates) else "partial"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -98,6 +110,7 @@ class EpisodeResult:
             "tool_calls": self.tool_calls,
             "wall_time_s": self.wall_time_s,
             "status": self.status,
+            "dev_status": self.dev_status,
         }
 
 
