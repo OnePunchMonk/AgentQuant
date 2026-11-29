@@ -10,6 +10,11 @@ Follow the [offline Quick start in the README](README.md#quick-start) to create 
 python -m pip install -e ".[dev]"
 ```
 
+## Repo split
+
+- **This repo (`AgentQuant`)** — `src/`, `tests/`, CI, and installable package only. No top-level `scripts/`; benchmark and export runners live in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts) under `scripts/` and `benchmarks/`.
+- **Artifacts** — docs, dashboards, experiment outputs, and scripts that call the installed package.
+
 The offline demo and tests do not require API keys. Install the optional `llm` extra only when working on provider-backed features; credentials are still optional for the offline workflow. Never commit keys or `.env` files.
 
 For a compact example of the complete offline research decision, see the [versioned sample report and raw run artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/onboarding).

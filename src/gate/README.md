@@ -16,6 +16,7 @@ Search-aware promotion gate used by policy mutation, fair-search benchmarks, and
 The Monte Carlo study is intentionally lightweight (synthetic Sharpe panels, not market data):
 
 ```bash
+# From a clone of agentquant-artifacts with AgentQuant installed (pip install -e):
 python scripts/gate_power_study.py --bootstrap 1999 --repeats 40
 ```
 

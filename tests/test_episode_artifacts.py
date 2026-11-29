@@ -133,7 +133,7 @@ def test_bundle_save_and_load_roundtrip(tmp_path):
         memory_entries_visible=[{"episode_id": "ep00"}],
         used_final_holdout=True,
         evidence_tier="fixture_demo",
-        rerun_command="python scripts/export_research_memo.py",
+        rerun_command="python scripts/export_research_memo.py --episodes 4",
         data_access_requirements="offline synthetic data only",
     )
     path = bundle.save(directory=tmp_path)

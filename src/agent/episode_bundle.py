@@ -6,7 +6,8 @@ regenerate its report WITHOUT rerunning the agent or touching the network:
 the full `run_bounded_self_improvement` result dict, the run manifest, and
 enough dataset/software identity to say what produced it. Deliberately
 separate from RunManifest (a lightweight per-run provenance record) -- this
-is the complete replay artifact `scripts/export_research_memo.py --replay`
+is the complete replay artifact; regenerate memos from agentquant-artifacts
+`scripts/export_research_memo.py --replay` (requires `pip install -e` AgentQuant)
 reads.
 
 A bundle never embeds raw price data -- `dataset_identity` carries a
