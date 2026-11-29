@@ -68,4 +68,4 @@ Workflow: `.github/workflows/prospective.yml` (`workflow_dispatch` only).
 
 Full tick-list (done / partial / blocked): [ISSUE_48_STATUS.md](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/docs/ISSUE_48_STATUS.md) and [GATE_EVIDENCE_REPORT.md](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/docs/GATE_EVIDENCE_REPORT.md).
 
-GPU autoresearch audit, live prospective nightly fetch, full leakage suite (`PointInTimeView`, mandatory Peek), and sandboxed code search remain open in [#48](https://github.com/OnePunchMonk/AgentQuant/issues/48).
+[#48](https://github.com/OnePunchMonk/AgentQuant/issues/48) closed (code-complete). Stretch items (GPU audit, live prospective, full sandbox) are in [#55](https://github.com/OnePunchMonk/AgentQuant/issues/55).
