@@ -64,6 +64,12 @@ The bounded loop, memory service, replay artifacts, and advisory sidecars are im
 
 One measured engineering improvement is graph-memory retrieval: on 400 synthetic trials, median retrieval on an existing graph fell from **206.39 ms to 2.53 ms**. This local CPU benchmark excludes database access, model calls, and full-agent execution; it is not an end-to-end speedup. See the [method, parity checks, and raw results](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/optimizations/sidecar_graph_retrieval/README.md).
 
-For experiment reports, diagrams, benchmark scripts, and the Streamlit dashboard, see [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts). Active research directions are tracked in [#51](https://github.com/OnePunchMonk/AgentQuant/issues/51), [#52](https://github.com/OnePunchMonk/AgentQuant/issues/52), [#53](https://github.com/OnePunchMonk/AgentQuant/issues/53), and [#54](https://github.com/OnePunchMonk/AgentQuant/issues/54).
+Fixture benchmarks you can rerun locally (no API keys):
+
+- [Out-of-sample arms table](docs/OUT_OF_SAMPLE_HEADLINE.md) — `python scripts/oos_headline_benchmark.py`
+- [Hypothesis technique comparison](docs/HYPOTHESIS_AGENT_BENCHMARK.md) — `python scripts/benchmark_hypothesis_techniques.py`
+- Literature URL verifier (dry run) — `python scripts/verify_research_tool_urls.py` (add `--live` for network)
+
+For experiment reports, diagrams, benchmark scripts, and the Streamlit dashboard, see [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts). Active research directions are tracked in [#51](https://github.com/OnePunchMonk/AgentQuant/issues/51), [#52](https://github.com/OnePunchMonk/AgentQuant/issues/52), [#53](https://github.com/OnePunchMonk/AgentQuant/issues/53), and [#54](https://github.com/OnePunchMonk/AgentQuant/issues/54). Gate power study: [src/gate/README.md](src/gate/README.md).
 
 [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/OnePunchMonk/AgentQuant/issues) · [MIT license](LICENSE)

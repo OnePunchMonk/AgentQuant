@@ -1,0 +1,50 @@
+# agentquant-gate
+
+Search-aware promotion gate used by policy mutation, fair-search benchmarks, and prospective grading utilities in `src/gate/`.
+
+## Core pieces
+
+| Module | Role |
+| --- | --- |
+| `ledger.py` | Append-only trial ledger with integrity verification |
+| `gate.py` | Paired max-T bootstrap with optional deflated Sharpe hurdle |
+| `dsr.py` | Deflated Sharpe helpers (Bailey & López de Prado style) |
+| `prospective.py` | Commitment validation and forecast grading utilities |
+
+## Reproduce the power table (#48)
+
+The Monte Carlo study is intentionally lightweight (synthetic Sharpe panels, not market data):
+
+```bash
+python scripts/gate_power_study.py --bootstrap 1999 --repeats 40
+```
+
+Results land in `results/gate_power_study.json`. Interpreting the JSON:
+
+- Rows are candidate improvements measured in **standard errors** above the incumbent (0.5, 1.0, 2.0).
+- Columns are independent **seeds** (3, 5, 10) fed into the simulator.
+- Cell values are the fraction of simulations where `Gate.evaluate(...)` returned `promote`.
+
+Raising `n_bootstrap` toward the production default (9999) tightens p-values but increases runtime.
+
+The study script models **`validation_net_return`** pairs (the metric `policy_mutation` promotes on) so bootstrap power is not confounded by the Sharpe-only DSR path in the same module. For Sharpe-specific deflation and false-promotion Monte Carlo, extend the script or run the null simulations in #48.
+
+Illustrative snapshot (`validation_net_return`, `--repeats 40 --bootstrap 1999`):
+
+| Edge (SE) | 3 seeds | 5 seeds | 10 seeds |
+| --- | ---: | ---: | ---: |
+| 0.5 | 0.00 | 0.00 | 0.70 |
+| 1.0 | 0.00 | 0.35 | 1.00 |
+| 2.0 | 0.00 | 0.60 | 1.00 |
+
+Regenerate after code changes; cell values drift with `repeats` and the RNG seed inside `Gate`.
+
+## False-promotion guardrails
+
+- Sharpe metrics require `n_obs` on each trial or the gate fails closed (`insufficient_evidence`).
+- The deflated Sharpe hurdle rises with the number of trials in the family (`tests/test_gate.py`).
+- Ledger bytes are checked on `verify()`; tampering with trial IDs raises `LedgerIntegrityError`.
+
+## Still open (parent #48)
+
+GPU autoresearch audit, prospective nightly workflow, sandboxed strategy search, and leakage cutover suites remain tracked in issue #48. This README documents what is already wired in `src/gate` today.
