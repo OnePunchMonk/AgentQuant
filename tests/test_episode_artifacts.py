@@ -133,7 +133,7 @@ def test_bundle_save_and_load_roundtrip(tmp_path):
         memory_entries_visible=[{"episode_id": "ep00"}],
         used_final_holdout=True,
         evidence_tier="fixture_demo",
-        rerun_command="python scripts/export_research_memo.py --episodes 4",
+        rerun_command="agentquant export-memo --episodes 4",
         data_access_requirements="offline synthetic data only",
     )
     path = bundle.save(directory=tmp_path)
@@ -318,7 +318,7 @@ def test_memo_end_to_end_produces_all_required_sections():
         memory_entries_visible=[{"episode_id": "ep00", "note": "prior result"}],
         used_final_holdout=True,
         evidence_tier="fixture_demo",
-        rerun_command="python scripts/export_research_memo.py --episodes 4",
+        rerun_command="agentquant export-memo --episodes 4",
         incumbent_config=result["policy_configs"]["parent1"],
         candidate_config=result["policy_configs"]["childx"],
     )
@@ -350,7 +350,7 @@ def test_memo_includes_self_contained_html_with_required_sections():
     result = _minimal_episode_result(promote=True)
     memo = build_research_memo(
         result,
-        rerun_command="python scripts/export_research_memo.py --episodes 4",
+        rerun_command="agentquant export-memo --episodes 4",
         data_access_requirements="offline synthetic data only, no network access",
     )
     html = memo["html"]

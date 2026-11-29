@@ -60,6 +60,7 @@ dev = [
 run-agent = "src.agent.runner:main"
 agentquant = "src.cli:main"
 agentquant-demo = "src.demo:main"
+agentquant-export-memo = "src.agent.export_memo:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

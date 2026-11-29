@@ -248,7 +248,24 @@ def build_parser() -> argparse.ArgumentParser:
     card_parser = subparsers.add_parser("regime-card", help="Render the latest stored regime card")
     card_parser.set_defaults(func=_regime_card_command)
 
+    export_parser = subparsers.add_parser(
+        "export-memo",
+        help="Run/replay P2 episodes and export research memos + bundles",
+    )
+    export_parser.set_defaults(func=_export_memo_command)
+
     return parser
+
+
+def _export_memo_command(_args: argparse.Namespace) -> int:
+    """Delegate to export_memo CLI (re-parse argv so subcommand flags work)."""
+    import sys
+
+    from src.agent.export_memo import main as export_main
+
+    # argv is like: agentquant export-memo --episodes 4
+    tail = sys.argv[2:] if len(sys.argv) > 2 and sys.argv[1] == "export-memo" else []
+    return export_main(tail)
 
 
 def main() -> int:

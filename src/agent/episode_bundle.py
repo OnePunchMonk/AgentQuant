@@ -5,12 +5,38 @@ Persists everything `src.agent.research_memo.build_research_memo` needs to
 regenerate its report WITHOUT rerunning the agent or touching the network:
 the full `run_bounded_self_improvement` result dict, the run manifest, and
 enough dataset/software identity to say what produced it. Deliberately
-separate from RunManifest (a lightweight per-run provenance record) -- this
-is the complete replay artifact; regenerate memos from agentquant-artifacts
-`scripts/export_research_memo.py --replay` (requires `pip install -e` AgentQuant)
-reads.
+separate from RunManifest (a lightweight per-run provenance record).
 
-A bundle never embeds raw price data -- `dataset_identity` carries a
+Replay memos with ``agentquant export-memo --replay <bundle.json>`` (package CLI)
+or the thin wrapper in agentquant-artifacts ``scripts/export_research_memo.py``.
+
+Schema
+------
+
+**Version 1** (legacy, still readable):
+
+- Top-level: ``bundle_version``, ``run_id``, ``episode_result``, optional fields
+  with conservative defaults on load.
+- No ``hash_manifest``; integrity is not self-checked beyond JSON parse.
+
+**Version 2** (current, ``BUNDLE_VERSION == "2"``):
+
+- Adds ``hash_manifest`` with ``payload_sha256`` over all fields except the manifest
+  itself, plus per-component ``references`` hashes (attempted candidates, config,
+  memory snapshot list, dataset identity, splits path, software identity).
+- ``load()`` verifies payload hash and reference hashes; tampering raises
+  ``ValueError``.
+- ``save()`` always writes v2 for new bundles.
+
+**Changelog**
+
+- **v1 → v2**: integrity manifest, explicit provenance reference hashes, stricter
+  load errors (unsupported version, payload tamper, reference mismatch).
+- **v2 (no version bump since)**: consumers should treat ``episode_result`` shape
+  from ``policy_mutation.run_bounded_self_improvement`` as the source of truth;
+  bundle version changes only when serialization or integrity rules change.
+
+A bundle never embeds raw price data -- ``dataset_identity`` carries a
 content hash and metadata only, never a DataFrame -- so it is safe to share
 without leaking whatever private/raw data the run actually saw.
 """

@@ -64,7 +64,7 @@ The bounded loop, memory service, replay artifacts, and advisory sidecars are im
 
 One measured engineering improvement is graph-memory retrieval: on 400 synthetic trials, median retrieval on an existing graph fell from **206.39 ms to 2.53 ms**. This local CPU benchmark excludes database access, model calls, and full-agent execution; it is not an end-to-end speedup. See the [method, parity checks, and raw results](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/optimizations/sidecar_graph_retrieval/README.md).
 
-Fixture benchmarks, the out-of-sample arms table, the hypothesis technique comparison, the literature URL verifier and the research memo exporter live in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/scripts). They run against this package once it is installed.
+Fixture benchmarks and heavier harness runners live in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/scripts) (requires `pip install -e` this package). **P3 memos** ship here: `agentquant export-memo --episodes 4` (also `agentquant-export-memo`; `--list`, `--compare`, `--format json-only`).
 
 For experiment reports, diagrams, benchmark scripts, and the Streamlit dashboard, see [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts). Active research directions are tracked in [#51](https://github.com/OnePunchMonk/AgentQuant/issues/51), [#52](https://github.com/OnePunchMonk/AgentQuant/issues/52), [#53](https://github.com/OnePunchMonk/AgentQuant/issues/53), and [#54](https://github.com/OnePunchMonk/AgentQuant/issues/54). Gate power study: [src/gate/README.md](src/gate/README.md).
 
