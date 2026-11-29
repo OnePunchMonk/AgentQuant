@@ -26,9 +26,33 @@ AgentQuant lets an AI agent propose trading-strategy ideas, test them on past da
 
 ## How it works
 
-![One research round: look at past results, suggest ideas, test them, learn from the results, repeat](docs/images/research_loop.svg)
+The short version:
 
-- Each round reads past results and suggests new ideas.
-- Each idea is tested on past market data.
+- Each round looks at past results, suggests new ideas, and tests them on past market data.
 - Everything is saved to memory, failures included.
 - The next round starts from that memory.
+- A separate sealed test, run once, checks the winner on data the loop never saw.
+
+### High-level design
+
+The AI proposes. Trusted code tests, remembers, and decides. Helper tools can advise, and the rules that guard the final test sit outside the agent.
+
+![High-level design: market data, bounded research loop, memory layer, advisory sidecars, governance](docs/images/high_level_design.png)
+
+### The whole system on one page
+
+Every component, how they connect, and the known bugs and open questions, marked with colored dots.
+
+![The whole system on one page](docs/images/system_on_one_page.png)
+
+### Helper tools (sidecars) and the tool-call path
+
+Helper tools return evidence or options. They never score a strategy, promote one, or touch the sealed holdout.
+
+![Sidecar hierarchy and the tool-call path](docs/images/sidecars_and_tool_calls.png)
+
+### Memory from model internals, and the promotion gate
+
+How natural-language narratives of model activations can be stored as memory, and the bounded outer loop that may change the agent's prompts.
+
+![NLA memory and the promotion gate for self-improvement](docs/images/nla_memory_and_gate.png)
