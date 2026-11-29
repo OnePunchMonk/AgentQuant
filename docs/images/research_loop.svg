@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="330" viewBox="0 0 880 330" font-family="system-ui,-apple-system,sans-serif">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#334155"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="30" y="32" font-size="16" font-weight="600" fill="#0f172a">One research loop</text>
+<text x="30" y="52" font-size="12" fill="#475569">Each round looks at past results, tries new ideas, and saves everything, including failures.</text>
+<rect x="30" y="70" width="180" height="96" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+<text x="120.0" y="100" text-anchor="middle" font-size="14" font-weight="600" fill="#0c4a6e">1. Look</text>
+<text x="120.0" y="125" text-anchor="middle" font-size="12" fill="#0f172a">Review past</text>
+<text x="120.0" y="142" text-anchor="middle" font-size="12" fill="#0f172a">results</text>
+<line x1="214" y1="118.0" x2="249" y2="118.0" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="253" y="70" width="180" height="96" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+<text x="343.0" y="100" text-anchor="middle" font-size="14" font-weight="600" fill="#0c4a6e">2. Propose</text>
+<text x="343.0" y="125" text-anchor="middle" font-size="12" fill="#0f172a">Suggest new</text>
+<text x="343.0" y="142" text-anchor="middle" font-size="12" fill="#0f172a">ideas to test</text>
+<line x1="437" y1="118.0" x2="472" y2="118.0" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="476" y="70" width="180" height="96" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+<text x="566.0" y="100" text-anchor="middle" font-size="14" font-weight="600" fill="#0c4a6e">3. Test</text>
+<text x="566.0" y="125" text-anchor="middle" font-size="12" fill="#0f172a">Run each idea on</text>
+<text x="566.0" y="142" text-anchor="middle" font-size="12" fill="#0f172a">past market data</text>
+<line x1="660" y1="118.0" x2="695" y2="118.0" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="699" y="70" width="180" height="96" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+<text x="789.0" y="100" text-anchor="middle" font-size="14" font-weight="600" fill="#0c4a6e">4. Learn</text>
+<text x="789.0" y="125" text-anchor="middle" font-size="12" fill="#0f172a">Record what worked</text>
+<text x="789.0" y="142" text-anchor="middle" font-size="12" fill="#0f172a">and what failed</text>
+<path d="M789.0,166 L789.0,206 L120.0,206 L120.0,170" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="440.0" y="224" text-anchor="middle" font-size="12" fill="#475569">repeat for the next round</text>
+<rect x="253" y="230" width="626" height="62" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="566.0" y="256" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">Memory store</text>
+<text x="566.0" y="276" text-anchor="middle" font-size="12" fill="#0f172a">every trial and note, kept for future rounds</text>
+<line x1="789.0" y1="172" x2="789.0" y2="230" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>
+</svg>
