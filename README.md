@@ -62,6 +62,12 @@ The loop analyzes context, proposes and evaluates candidates, reflects on the re
 
 The bounded loop, memory service, replay artifacts, and advisory sidecars are implemented. A matched live-model comparison has **not** established that evidence-conditioned mutation improves search over random controls; see [issue #31](https://github.com/OnePunchMonk/AgentQuant/issues/31). Offline fixture ties test wiring rather than the effect of an LLM intervention.
 
+**Headline holdout evidence (#42):** matched-arm sealed holdout table (five seeds, six arms, **$0** API) with reproducible script and raw JSON in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/docs/OUT_OF_SAMPLE_HEADLINE.md). Chart:
+
+![Fixture mean holdout return by search arm](https://raw.githubusercontent.com/OnePunchMonk/agentquant-artifacts/main/docs/images/oos_headline_fixture.svg)
+
+That result is a **fixture fairness check**, not a market claim. A preregistered [historical 2015–2025 protocol](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/docs/HISTORICAL_OOS_HEADLINE.md) remains for a paid-model tier after a cost ceiling is set.
+
 One measured engineering improvement is graph-memory retrieval: on 400 synthetic trials, median retrieval on an existing graph fell from **206.39 ms to 2.53 ms**. This local CPU benchmark excludes database access, model calls, and full-agent execution; it is not an end-to-end speedup. See the [method, parity checks, and raw results](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/optimizations/sidecar_graph_retrieval/README.md).
 
 Fixture benchmarks and heavier harness runners live in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/scripts) (requires `pip install -e` this package). **P3 memos** ship here: `agentquant export-memo --episodes 4` (also `agentquant-export-memo`; `--list`, `--compare`, `--format json-only`).
