@@ -49,6 +49,7 @@ backtest:
   commission: 0.0001
   market_impact_bps: 5.0      # square-root market impact basis points
   min_warmup_periods: 252
+  peek_preflight: true
 
 # Unified memory layer (docs/MEMORY_LAYER_DESIGN.md)
 memory:

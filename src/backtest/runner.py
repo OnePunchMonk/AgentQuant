@@ -108,6 +108,8 @@ def run_backtest(
     params: Dict[str, Any],
     allocation_weights: Optional[Dict[str, float]] = None,
     eval_start: Optional[pd.Timestamp] = None,
+    *,
+    peek_preflight: Optional[bool] = None,
 ) -> Optional[Dict[str, Any]]:
     """
     Execute a backtest for a given strategy and asset list.
@@ -160,6 +162,15 @@ def run_backtest(
         weights = {a: allocation_weights.get(a, 0) / total for a in valid_assets}
 
     enforcer = WarmupEnforcer(min_warmup_periods=config.backtest.min_warmup_periods)
+
+    use_peek = config.backtest.peek_preflight if peek_preflight is None else peek_preflight
+    if eval_start is not None and use_peek:
+        from src.backtest.peek import peek_preflight
+
+        peek_preflight(
+            ohlcv_dict, valid_assets, strategy_name, params, pd.Timestamp(eval_start),
+            peek_preflight=False,
+        )
 
     # Parallel execution — one thread per asset (I/O + pandas, GIL-friendly)
     asset_results: List[Dict] = []
@@ -221,6 +232,7 @@ def assert_equity_invariant_to_future_truncation(
     n_cuts: int = 5,
     rtol: float = 1e-9,
     atol: float = 1e-6,
+    peek_preflight: bool = False,
 ) -> None:
     """Five cut-date perturbation check (#48 M4 starter).
 
@@ -231,7 +243,9 @@ def assert_equity_invariant_to_future_truncation(
     if n_cuts < 1:
         raise ValueError("n_cuts must be at least 1")
     eval_start = pd.Timestamp(eval_start)
-    full = run_backtest(ohlcv_data, assets, strategy_name, params, eval_start=eval_start)
+    full = run_backtest(
+        ohlcv_data, assets, strategy_name, params, eval_start=eval_start, peek_preflight=False
+    )
     if full is None:
         raise BacktestFailedError("reference backtest produced no result")
     reference = full["equity_curve"]
@@ -246,7 +260,9 @@ def assert_equity_invariant_to_future_truncation(
     for pos in cut_positions:
         cut_date = scored.index[int(pos)]
         trimmed = {asset: ohlcv_dict[asset].loc[:cut_date].copy() for asset in assets if asset in ohlcv_dict}
-        partial = run_backtest(trimmed, assets, strategy_name, params, eval_start=eval_start)
+        partial = run_backtest(
+            trimmed, assets, strategy_name, params, eval_start=eval_start, peek_preflight=False
+        )
         if partial is None:
             raise FutureDataLeakageError(f"truncated run failed at cut {cut_date.date()}")
         ref_slice = reference.loc[reference.index <= cut_date]

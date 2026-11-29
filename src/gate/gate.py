@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
+from .bootstrap import paired_max_t_exceedances
 from .dsr import deflated_sharpe_ratio, expected_max_sharpe
 from .ledger import Ledger
 
@@ -17,13 +18,30 @@ class GateDecision:
     k_seeds: int
     method: str
     reason: str
+    n_error_trials: int = 0
+    inference: str = "iid"
 
 class Gate:
-    def __init__(self, ledger: Ledger, *, family, metric, direction="max", n_bootstrap=9999, random_seed=0, dsr_threshold=0.95):
+    def __init__(
+        self,
+        ledger: Ledger,
+        *,
+        family,
+        metric,
+        direction="max",
+        n_bootstrap=9999,
+        random_seed=0,
+        dsr_threshold=0.95,
+        inference: str = "iid",
+        block_size: int = 5,
+    ):
         if direction not in {"max", "min"} or n_bootstrap < 999:
             raise ValueError("invalid direction or bootstrap budget")
+        if inference not in {"iid", "block"}:
+            raise ValueError("inference must be 'iid' or 'block'")
         self.ledger, self.family, self.metric, self.direction = ledger, family, metric, direction
         self.n_bootstrap, self.random_seed = n_bootstrap, random_seed
+        self.inference, self.block_size = inference, block_size
         # Minimum deflated-Sharpe probability for a Sharpe-valued metric. None disables the
         # hurdle (bootstrap only); it exists so the two can be benchmarked, not as a default.
         self.dsr_threshold = dsr_threshold
@@ -52,6 +70,7 @@ class Gate:
     def evaluate(self, candidate, incumbent, *, protected_candidate=None,
                  protected_incumbent=None, max_protected_regression=0.25):
         family = [e for e in self.ledger.entries() if e.get("family") == self.family and e["type"] in {"trial", "error"}]
+        n_errors = sum(1 for e in family if e["type"] == "error")
         trials = [e for e in family if e["type"] == "trial"]
         lookup = {e["trial_id"]: e for e in trials}
         if candidate not in lookup or incumbent not in lookup:
@@ -77,20 +96,19 @@ class Gate:
                 reason = "incompatible family seed coverage"
             elif others:
                 diffs = np.stack([sign * (np.asarray(e["scores"], float) - ins) for e in others])
-                means = diffs.mean(axis=1)
                 se = diffs.std(axis=1, ddof=1) / np.sqrt(k)
                 ix = next((j for j, e in enumerate(others) if e["trial_id"] == candidate), None)
                 if ix is not None and np.all(np.isfinite(se)) and np.all(se > 1e-12):
-                    observed = means[ix] / se[ix]
-                    centered = diffs - means[:, None]
-                    rng = np.random.default_rng(self.random_seed)
-                    exceed = 0
-                    for _ in range(self.n_bootstrap):
-                        sample = centered[:, rng.integers(0, k, size=k)]
-                        sample_se = sample.std(axis=1, ddof=1) / np.sqrt(k)
-                        if np.any(sample_se <= 1e-12) or np.max(sample.mean(axis=1) / sample_se) >= observed:
-                            exceed += 1
-                    p = (exceed + 1) / (self.n_bootstrap + 1)
+                    method = "paired-maxT-bootstrap+block" if self.inference == "block" else "paired-maxT-bootstrap"
+                    _, p_exceed = paired_max_t_exceedances(
+                        diffs,
+                        candidate_index=ix,
+                        n_bootstrap=self.n_bootstrap,
+                        rng=np.random.default_rng(self.random_seed),
+                        inference=self.inference,
+                        block_size=self.block_size,
+                    )
+                    p = (p_exceed * self.n_bootstrap + 1) / (self.n_bootstrap + 1)
                     dsr_ok = True
                     if use_dsr:
                         method = "paired-maxT-bootstrap+dsr"
@@ -105,7 +123,10 @@ class Gate:
                         outcome, reason = "reject", dsr_reason
                     else:
                         outcome, reason = "reject", "search-corrected significance not met"
-        decision = GateDecision(outcome, delta, deflated_delta, p, len(family), k, method, reason)
+        decision = GateDecision(
+            outcome, delta, deflated_delta, p, len(trials), k, method, reason,
+            n_error_trials=n_errors, inference=self.inference,
+        )
         self.ledger.append("decision", family=self.family, metric=self.metric,
                            candidate_id=candidate, incumbent_id=incumbent, **asdict(decision))
         return decision

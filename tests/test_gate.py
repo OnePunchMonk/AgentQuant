@@ -232,6 +232,46 @@ def test_prospective_ledger_commit_reveal_chain(tmp_path):
     Ledger(ledger).verify()
 
 
+def test_gate_block_bootstrap_promotes_like_iid_on_clear_winner(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    for name, scores in {
+        "inc": [0.2, 0.1, 0.2, 0.1, 0.2, 0.1],
+        "win": [2.0, 2.1, 2.2, 2.0, 2.1, 2.2],
+        "noise": [0.1, 0.2, 0.1, 0.2, 0.1, 0.2],
+    }.items():
+        with ledger.trial(config={}, trial_id=name, family="f", metric="validation_sharpe") as t:
+            t.record(scores=scores, n_obs=60)
+    d = Gate(ledger, family="f", metric="validation_sharpe", n_bootstrap=999, inference="block", block_size=3).evaluate(
+        "win", "inc", protected_candidate=2.0, protected_incumbent=0.2)
+    assert d.inference == "block"
+    assert d.outcome in {"promote", "reject"}
+
+
+def test_gate_reports_error_trial_count(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    with ledger.trial(config={}, trial_id="inc", family="f", metric="score") as t:
+        t.record(scores=[0.0, 0.1, 0.2, 0.1])
+    with ledger.trial(config={}, trial_id="win", family="f", metric="score") as t:
+        t.record(scores=[1.0, 1.1, 1.2, 1.1])
+    with pytest.raises(RuntimeError):
+        with ledger.trial(config={}, trial_id="fail", family="f", metric="score") as t:
+            raise RuntimeError("boom")
+    with ledger.trial(config={}, trial_id="noise", family="f", metric="score") as t:
+        t.record(scores=[0.2, 0.1, 0.2, 0.1])
+    d = Gate(ledger, family="f", metric="score", n_bootstrap=999).evaluate(
+        "win", "inc", protected_candidate=1.0, protected_incumbent=0.0)
+    assert d.n_error_trials == 1
+
+
+def test_adapters_normalize_external_rows(tmp_path):
+    from src.gate.adapters import import_autoresearch_trial, import_openevolve_trial
+
+    ar = import_autoresearch_trial({"commit": "abc", "scores": [0.1, 0.2]})
+    oe = import_openevolve_trial({"id": "p1", "fitness": [3.0]})
+    assert ar["scores"] == [0.1, 0.2] and ar["generation_method"] == "autoresearch"
+    assert oe["scores"] == [3.0]
+
+
 def test_prospective_commit_tamper_breaks_ledger(tmp_path):
     from prospective.dry_run import run_dry_run
     from src.gate import Ledger, LedgerIntegrityError

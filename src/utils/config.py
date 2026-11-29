@@ -68,6 +68,7 @@ class BacktestConfig(BaseModel):
     commission: float = 0.0001
     market_impact_bps: float = 5.0
     min_warmup_periods: int = 252
+    peek_preflight: bool = True
 
 
 class DreamConfig(BaseModel):

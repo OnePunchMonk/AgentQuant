@@ -29,8 +29,31 @@ from src.memory.canonical import to_date
 from src.research.alpha_store import AlphaStore
 from src.research.nla_memory import NLAMemoryStore
 from src.utils.config import config
+from src.utils.paths import RUNS_DIR
 
 logger = logging.getLogger(__name__)
+
+
+def _reflect_ledger_audit(state: dict, *, sharpe: float, accepted: bool) -> None:
+    """Append a diagnostic reflect outcome to the run gate ledger (#48)."""
+    run_id = state.get("run_id")
+    if not run_id:
+        return
+    try:
+        from src.gate import Ledger
+
+        path = RUNS_DIR / f"gate_{run_id}.jsonl"
+        ledger = Ledger(path)
+        ledger.append(
+            "decision",
+            family="agent_reflect",
+            metric="in_sample_sharpe",
+            outcome="diagnostic_accept" if accepted else "diagnostic_reject",
+            sharpe=float(sharpe),
+            reason="in_sample_threshold_not_search_gate",
+        )
+    except OSError:
+        logger.debug("reflect ledger audit skipped", exc_info=True)
 
 # Distinct, mutually exclusive run outcomes. "accepted" no longer conflates
 # "cleared the quality bar" with "we ran out of budget and kept the best we
@@ -557,6 +580,7 @@ def reflect_node(state: AgentState) -> AgentState:
         state["run_log"].append(
             f"Reflect: Sharpe {sharpe:.2f} >= threshold {min_sharpe:.2f}. ACCEPTING (passed_quality_gate)."
         )
+        _reflect_ledger_audit(state, sharpe=sharpe, accepted=True)
         emit_trace(state.get("trace"), "reflect", state["run_log"][-1], accepted=True, status=state["run_status"])
         logger.info("Result accepted: Sharpe %.2f >= %.2f", sharpe, min_sharpe)
     elif iteration >= max_iter:
@@ -566,6 +590,7 @@ def reflect_node(state: AgentState) -> AgentState:
             f"Reflect: Sharpe {sharpe:.2f} < {min_sharpe:.2f} and max iterations reached. "
             f"Best-available result kept but NOT marked as passing quality gate (budget_exhausted)."
         )
+        _reflect_ledger_audit(state, sharpe=sharpe, accepted=False)
         emit_trace(state.get("trace"), "reflect", state["run_log"][-1], accepted=False, status=state["run_status"])
         logger.info("Max iterations reached without clearing threshold. Best: Sharpe %.2f (budget_exhausted)", sharpe)
     else:
@@ -573,6 +598,7 @@ def reflect_node(state: AgentState) -> AgentState:
         state["run_log"].append(
             f"Reflect: Sharpe {sharpe:.2f} < {min_sharpe:.2f}. Retrying (iteration {iteration}/{max_iter})."
         )
+        _reflect_ledger_audit(state, sharpe=sharpe, accepted=False)
         emit_trace(state.get("trace"), "reflect", state["run_log"][-1], accepted=False)
         logger.info("Result below threshold. Will retry. (iteration %d/%d)", iteration, max_iter)
 
