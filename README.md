@@ -1,6 +1,6 @@
 # AgentQuant
 
-**A research harness for testing whether an LLM agent gets better at choosing experiments, or just runs more of them.**
+**A trustworthy way to find out whether an AI research agent is actually improving, or just trying more things.**
 
 ## Architecture
 
