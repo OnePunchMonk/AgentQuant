@@ -114,6 +114,7 @@ def make_p2_eval_fn(
     canonical_policy: Optional[HarnessConfig] = None,
     shuffle_rng_seed: int = 0,
     score: str = "net_return",
+    live: bool = False,
 ):
     """Build eval_fn(policy, episode, seed) -> Optional[float] for
     run_bounded_self_improvement.
@@ -156,6 +157,7 @@ def make_p2_eval_fn(
             state = _run_agent_offline(
                 dev_ohlcv, episode.asset, seed, db_path,
                 max_iterations=max_iterations, harness_config=policy, cost_bps=cost_bps,
+                live=live,
             )
         best = state.get("best_result") or {}
         winner_params = best.get("params")

@@ -39,6 +39,41 @@ def test_benchmark_hypothesis_techniques_writes_artifacts(tmp_path):
     assert md_out.read_text(encoding="utf-8").startswith("# Hypothesis agent")
 
 
+def test_export_research_memo_writes_bundle_and_memo(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENTQUANT_RUNS_DIR", str(tmp_path / "runs"))
+    bundle_dir = tmp_path / "bundles"
+    memo_dir = tmp_path / "memos"
+    proc = _run([
+        sys.executable,
+        "scripts/export_research_memo.py",
+        "--episodes",
+        "4",
+        "--n-mutations",
+        "1",
+        "--seeds",
+        "1",
+        "--bundle-dir",
+        str(bundle_dir),
+        "--out-dir",
+        str(memo_dir),
+    ])
+    assert "Episode run_id=" in proc.stdout
+    bundles = list(bundle_dir.glob("*.json"))
+    assert len(bundles) == 1
+    assert (memo_dir / f"{bundles[0].stem}.md").exists()
+    assert (memo_dir / f"{bundles[0].stem}.html").exists()
+
+    replay = _run([
+        sys.executable,
+        "scripts/export_research_memo.py",
+        "--replay",
+        str(bundles[0]),
+        "--out-dir",
+        str(tmp_path / "replay"),
+    ])
+    assert "Replayed bundle" in replay.stdout
+
+
 def test_oos_headline_benchmark_writes_summary(tmp_path):
     json_out = tmp_path / "oos.json"
     md_out = tmp_path / "oos.md"

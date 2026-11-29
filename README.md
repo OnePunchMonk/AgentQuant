@@ -69,6 +69,7 @@ Fixture benchmarks you can rerun locally (no API keys):
 - [Out-of-sample arms table](docs/OUT_OF_SAMPLE_HEADLINE.md) — `python scripts/oos_headline_benchmark.py`
 - [Hypothesis technique comparison](docs/HYPOTHESIS_AGENT_BENCHMARK.md) — `python scripts/benchmark_hypothesis_techniques.py`
 - Literature URL verifier (dry run) — `python scripts/verify_research_tool_urls.py` (add `--live` for network)
+- **P3 research memo** — `python scripts/export_research_memo.py --episodes 4` ([guide](docs/P3_RESEARCH_WORKSPACE.md))
 
 For experiment reports, diagrams, benchmark scripts, and the Streamlit dashboard, see [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts). Active research directions are tracked in [#51](https://github.com/OnePunchMonk/AgentQuant/issues/51), [#52](https://github.com/OnePunchMonk/AgentQuant/issues/52), [#53](https://github.com/OnePunchMonk/AgentQuant/issues/53), and [#54](https://github.com/OnePunchMonk/AgentQuant/issues/54). Gate power study: [src/gate/README.md](src/gate/README.md).
 
