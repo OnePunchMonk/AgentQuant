@@ -104,6 +104,50 @@ def test_tamper(tmp_path):
         ledger.verify()
 
 
+def _ledger_with_three_trials(tmp_path):
+    path = tmp_path / "ledger.jsonl"
+    ledger = Ledger(path)
+    for tid, scores in (("a", [1.0, 2.0]), ("b", [2.0, 3.0]), ("c", [3.0, 4.0])):
+        with ledger.trial(config={"id": tid}, trial_id=tid) as t:
+            t.record(scores=scores)
+    return ledger, path
+
+
+def test_ledger_verify_trusted_checkpoint(tmp_path):
+    ledger, _ = _ledger_with_three_trials(tmp_path)
+    head = ledger.verify()
+    ledger.verify(expected_head=head, expected_count=3)
+    with pytest.raises(LedgerIntegrityError, match="checkpoint"):
+        ledger.verify(expected_count=2)
+    with pytest.raises(LedgerIntegrityError, match="checkpoint"):
+        ledger.verify(expected_head="not-a-real-hash")
+
+
+def test_ledger_rejects_deleted_line(tmp_path):
+    _, path = _ledger_with_three_trials(tmp_path)
+    lines = path.read_text().splitlines()
+    # Drop the middle entry: the tail line's prev_hash no longer matches.
+    path.write_text("\n".join([lines[0], lines[2]]) + "\n")
+    with pytest.raises(LedgerIntegrityError):
+        Ledger(path).verify()
+
+
+def test_ledger_rejects_reordered_lines(tmp_path):
+    _, path = _ledger_with_three_trials(tmp_path)
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join([lines[0], lines[2], lines[1]]) + "\n")
+    with pytest.raises(LedgerIntegrityError):
+        Ledger(path).verify()
+
+
+def test_ledger_rejects_arbitrary_byte_change(tmp_path):
+    _, path = _ledger_with_three_trials(tmp_path)
+    text = path.read_text()
+    path.write_text(text.replace("1.0", "1.1", 1))
+    with pytest.raises(LedgerIntegrityError):
+        Ledger(path).verify()
+
+
 def test_error_and_holdout(tmp_path):
     ledger = Ledger(tmp_path / "ledger.jsonl")
     with pytest.raises(RuntimeError):
@@ -162,3 +206,14 @@ def test_interval_and_brier_scores():
 def test_empty_aggregation_rejected():
     with pytest.raises(ValueError):
         aggregate_scores([])
+
+
+def test_prospective_dry_run_writes_ledger(tmp_path):
+    from prospective.dry_run import run_dry_run
+
+    ledger = tmp_path / "ledger.jsonl"
+    board = tmp_path / "LEADERBOARD.md"
+    result = run_dry_run(ledger_path=ledger, leaderboard_path=board)
+    assert ledger.exists()
+    assert board.exists()
+    assert result["aggregate"]["n_reveals"] == 1

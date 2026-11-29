@@ -46,6 +46,24 @@ Regenerate after code changes; cell values drift with `repeats` and the RNG seed
 - The deflated Sharpe hurdle rises with the number of trials in the family (`tests/test_gate.py`).
 - Ledger bytes are checked on `verify()`; tampering with trial IDs raises `LedgerIntegrityError`.
 
+## Synthetic null calibration (#48 M1)
+
+Preregistered CPU simulation (paired max-T, Wilson intervals on null promotion rate):
+
+- [experiment README](https://github.com/OnePunchMonk/agentquant-artifacts/blob/main/experiments/48-gate-calibration/README.md)
+- Reproduce: `PYTHONPATH=/path/to/AgentQuant python experiments/48-gate-calibration/run.py` from **agentquant-artifacts**
+- Fast null sweep toward the issue’s **1,000-family** spec:  
+  `python scripts/gate_power_study.py --null-families 1000` (also in agentquant-artifacts; slower)
+
+## Prospective stub (#48 M3)
+
+[prospective/PROTOCOL.md](../../prospective/PROTOCOL.md) and `python prospective/dry_run.py` (no yfinance).  
+Workflow: `.github/workflows/prospective.yml` (`workflow_dispatch` only).
+
+## Leakage starter (#48 M4)
+
+`assert_equity_invariant_to_future_truncation()` in `src/backtest/runner.py` — five cut-date perturbation on equity paths (`tests/test_backtest.py`).
+
 ## Still open (parent #48)
 
-GPU autoresearch audit, prospective nightly workflow, sandboxed strategy search, and leakage cutover suites remain tracked in issue #48. This README documents what is already wired in `src/gate` today.
+GPU autoresearch audit, live prospective nightly fetch, full leakage suite (`PointInTimeView`, mandatory Peek), and sandboxed code search remain in issue #48. This README documents what is already wired in `src/gate` today.

@@ -35,6 +35,10 @@ class InsufficientWarmupError(AgentQuantError):
     """Raised when a backtest requests signals before the minimum warmup period."""
 
 
+class FutureDataLeakageError(AgentQuantError):
+    """Raised when truncating future bars changes past backtest results (lookahead)."""
+
+
 class StationarityWarning(UserWarning):
     """Emitted when a feature series appears non-stationary."""
 

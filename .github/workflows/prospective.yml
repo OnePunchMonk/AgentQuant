@@ -1,0 +1,27 @@
+name: Prospective evaluation (dry-run)
+
+# Full nightly yfinance grading (#48 M3) is intentionally disabled until
+# owner approves data spend and trading-calendar wiring.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package
+        run: pip install -e .
+
+      - name: Prospective dry-run (no network)
+        run: python prospective/dry_run.py

@@ -11,12 +11,14 @@ import math
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 
 from src.backtest.core import required_warmup_bars, strategy_returns
 from src.backtest.metrics import PerformanceMetrics
 from src.exceptions import (
     BacktestFailedError,
+    FutureDataLeakageError,
     SignalGenerationError,
     StrategyNotFoundError,
 )
@@ -207,6 +209,55 @@ def run_backtest(
         "metrics": combined_metrics,
         "per_asset": {r["asset"]: r["metrics"] for r in asset_results},
     }
+
+
+def assert_equity_invariant_to_future_truncation(
+    ohlcv_data,
+    assets: List[str],
+    strategy_name: str,
+    params: Dict[str, Any],
+    eval_start: pd.Timestamp,
+    *,
+    n_cuts: int = 5,
+    rtol: float = 1e-9,
+    atol: float = 1e-6,
+) -> None:
+    """Five cut-date perturbation check (#48 M4 starter).
+
+  Runs a full backtest, then re-runs on prefixes ending at ``n_cuts`` dates
+  inside the scored window. Past equity paths must match; mismatches imply the
+  strategy used information after the cut when generating earlier signals.
+    """
+    if n_cuts < 1:
+        raise ValueError("n_cuts must be at least 1")
+    eval_start = pd.Timestamp(eval_start)
+    full = run_backtest(ohlcv_data, assets, strategy_name, params, eval_start=eval_start)
+    if full is None:
+        raise BacktestFailedError("reference backtest produced no result")
+    reference = full["equity_curve"]
+    scored = reference.loc[reference.index >= eval_start]
+    if len(scored) < n_cuts + 3:
+        raise ValueError("insufficient scored bars for cut-date perturbation test")
+    cut_positions = np.linspace(2, len(scored) - 2, n_cuts, dtype=int)
+    if isinstance(ohlcv_data, pd.DataFrame):
+        ohlcv_dict = {assets[0]: ohlcv_data}
+    else:
+        ohlcv_dict = ohlcv_data
+    for pos in cut_positions:
+        cut_date = scored.index[int(pos)]
+        trimmed = {asset: ohlcv_dict[asset].loc[:cut_date].copy() for asset in assets if asset in ohlcv_dict}
+        partial = run_backtest(trimmed, assets, strategy_name, params, eval_start=eval_start)
+        if partial is None:
+            raise FutureDataLeakageError(f"truncated run failed at cut {cut_date.date()}")
+        ref_slice = reference.loc[reference.index <= cut_date]
+        part = partial["equity_curve"].loc[partial["equity_curve"].index <= cut_date]
+        common = ref_slice.index.intersection(part.index)
+        if len(common) < 2:
+            raise FutureDataLeakageError(f"no overlapping equity at cut {cut_date.date()}")
+        if not np.allclose(ref_slice.loc[common].values, part.loc[common].values, rtol=rtol, atol=atol):
+            raise FutureDataLeakageError(
+                f"equity changed when future data removed after {cut_date.date()}; possible lookahead"
+            )
 
 
 def run_backtests_parallel(

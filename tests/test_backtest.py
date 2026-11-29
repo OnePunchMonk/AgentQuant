@@ -8,7 +8,7 @@ import pytest
 from src.agent import agent_graph
 from src.agent.episode_splits import synthetic_ohlcv
 from src.backtest.metrics import PerformanceMetrics
-from src.backtest.runner import run_backtest
+from src.backtest.runner import assert_equity_invariant_to_future_truncation, run_backtest
 from src.backtest.stress_test import stress_test
 from src.backtest.walk_forward import anchored_walk_forward
 from src.strategies.momentum import create_momentum_signals
@@ -64,6 +64,20 @@ def test_momentum_backtest_returns_equity_curve_and_metrics():
     assert "equity_curve" in result
     for key in ("total_return", "max_drawdown", "sharpe_ratio"):
         assert key in result["metrics"], f"Missing metric key: {key}"
+
+
+def test_momentum_passes_future_truncation_cut_dates():
+    """#48 M4 starter: past equity must not change when future bars are removed."""
+    df = make_ohlcv(n=400, trend=0.001, seed=11)
+    eval_start = df.index[120]
+    assert_equity_invariant_to_future_truncation(
+        {"SPY": df},
+        ["SPY"],
+        "momentum",
+        {"fast_window": 10, "slow_window": 40},
+        eval_start,
+        n_cuts=5,
+    )
 
 
 def test_remove_top_returns_really_removes_them():
