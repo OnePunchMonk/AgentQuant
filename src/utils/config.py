@@ -33,6 +33,14 @@ class LLMConfig(BaseModel):
     # and AGENTQUANT_TOOL_MODEL (tool-use loop).
     claude_model: str = "claude-sonnet-5-5"
     tool_model: str = "claude-opus-5-5"
+    # OpenAI-compatible endpoint (vLLM, LiteLLM, Ollama, OpenRouter, OpenAI
+    # itself, ...). Used by providers "openai" and "ollama"; provider "ollama"
+    # falls back to http://localhost:11434/v1 when unset. Env override:
+    # AGENTQUANT_LLM_BASE_URL (wins over this value).
+    base_url: Optional[str] = None
+    # Name of the env var holding the API key for that endpoint. It takes
+    # priority over OPENAI_API_KEY; local servers may not need a key at all.
+    api_key_env: str = "AGENTQUANT_LLM_API_KEY"
 
     @field_validator("provider")
     @classmethod

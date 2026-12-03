@@ -25,10 +25,18 @@ cache:
 
 # LLM configuration
 llm:
-  provider: "gemini"          # gemini | openai | claude | ollama
+  provider: "gemini"          # gemini | openai | claude | ollama (ollama = any OpenAI-compatible server)
   model: "gemini-2.5-flash"
   temperature: 0.2
   max_retries: 2
+  # OpenAI-compatible endpoint: any server speaking the chat-completions API
+  # (vLLM, LiteLLM, Ollama /v1, OpenRouter, OpenAI itself). Used by providers
+  # "openai" and "ollama"; "ollama" falls back to http://localhost:11434/v1
+  # when unset. Env override: AGENTQUANT_LLM_BASE_URL (wins over this value).
+  # base_url: "http://localhost:11434/v1"
+  # Env var holding the endpoint's API key; it takes priority over
+  # OPENAI_API_KEY. Local servers may not need a key at all.
+  # api_key_env: "AGENTQUANT_LLM_API_KEY"
 
 # Agent configuration
 agent:

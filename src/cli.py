@@ -1,9 +1,14 @@
 """Command line interface for AgentQuant."""
 
 import argparse
-from typing import Any, Dict, List
+import os
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
+import yaml
+from pydantic import BaseModel
 
 from src.agent.agent_graph import run_agent
 from src.agent.memory_layer import AgenticMemoryLayer
@@ -24,6 +29,115 @@ def _print_table(rows: List[Dict[str, Any]]) -> None:
         print(df.to_markdown(index=False, floatfmt=".3f"))
     except Exception:
         print(df.to_string(index=False))
+
+
+def _resolve_config_path(path: str) -> Any:
+    """Walk a dotted config path (e.g. llm.base_url) on the live config object."""
+    obj: Any = config
+    for part in path.split("."):
+        if isinstance(obj, BaseModel):
+            if part not in type(obj).model_fields:
+                raise SystemExit(f"Unknown config key: {path}")
+            obj = getattr(obj, part)
+        else:
+            raise SystemExit(f"Config key is a table leaf, not a section: {path}")
+    return obj
+
+
+def _format_scalar(value: Any) -> str:
+    """Render a python scalar as a YAML value for config.yaml."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _config_set_value(path: str, raw_value: str, config_file: Optional[str] = None) -> None:
+    """Update one dotted key (one or two segments) in config.yaml.
+
+    Performs a targeted, comment-preserving line edit instead of a full YAML
+    rewrite, so the explanatory comments in config.yaml survive.
+    """
+    if config_file is None:
+        config_file = str(Path(__file__).resolve().parent.parent / "config.yaml")
+    parts = path.split(".")
+    if len(parts) == 0 or len(parts) > 2 or not all(parts):
+        raise SystemExit("config set supports one or two path segments, e.g. llm.base_url")
+
+    value = yaml.safe_load(raw_value)
+    section, child = parts[0], (parts[1] if len(parts) == 2 else None)
+    section_re = re.compile(rf"^{re.escape(section)}\s*:")
+    child_re = re.compile(rf"^(\s+){re.escape(child)}\s*:") if child else None
+
+    lines = Path(config_file).read_text().splitlines()
+    section_idx = next((i for i, line in enumerate(lines) if section_re.match(line)), None)
+
+    if child is None:
+        if section_idx is None:
+            lines.append(f"{section}: {_format_scalar(value)}")
+        else:
+            lines[section_idx] = f"{section}: {_format_scalar(value)}"
+    else:
+        if section_idx is None:
+            # Section does not exist yet: append it at the end of the file.
+            lines.append("")
+            lines.append(f"{section}:")
+            lines.append(f"  {child}: {_format_scalar(value)}")
+        else:
+            # Scan the section block (ends at the next top-level key or EOF).
+            indent = "  "
+            insert_at = len(lines)
+            found = False
+            for i in range(section_idx + 1, len(lines)):
+                line = lines[i]
+                if line and not line[0].isspace():
+                    insert_at = i
+                    break
+                match = child_re.match(line) if child_re else None
+                if match:
+                    lines[i] = f"{match.group(1)}{child}: {_format_scalar(value)}"
+                    found = True
+                    break
+                if line.strip() and not line.lstrip().startswith("#"):
+                    indent = re.match(r"^(\s+)", line).group(1)  # type: ignore[union-attr]
+            if not found:
+                lines.insert(insert_at, f"{indent}{child}: {_format_scalar(value)}")
+
+    Path(config_file).write_text("\n".join(lines) + "\n")
+
+
+def _config_command(args: argparse.Namespace) -> int:
+    if args.action == "show":
+        base_url = os.getenv("AGENTQUANT_LLM_BASE_URL") or config.llm.base_url or "(provider default)"
+        print(f"provider={config.llm.provider}")
+        print(f"model={config.llm.model}")
+        print(f"base_url={base_url}")
+        print(f"api_key_env={config.llm.api_key_env}")
+        print(f"holdout_fraction={config.agent.holdout_fraction}")
+        print(f"selection={config.agent.selection}")
+        print(f"memory.mode={config.memory.mode}")
+        return 0
+
+    if not args.key:
+        raise SystemExit(f"agentquant config {args.action} requires a key, e.g. llm.provider")
+    if args.action == "get":
+        value = _resolve_config_path(args.key)
+        if isinstance(value, BaseModel):
+            print(yaml.safe_dump(value.model_dump(mode="json"), sort_keys=True).strip())
+        else:
+            print(value)
+        return 0
+
+    # set
+    if args.value is None:
+        raise SystemExit("agentquant config set requires a value, e.g. agentquant config set llm.provider openai")
+    _config_set_value(args.key, args.value, args.file)
+    print(f"Set {args.key} = {args.value} in config.yaml (applies to new runs).")
+    return 0
 
 
 def _unified_memory_command(args: argparse.Namespace) -> int:
@@ -247,6 +361,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     card_parser = subparsers.add_parser("regime-card", help="Render the latest stored regime card")
     card_parser.set_defaults(func=_regime_card_command)
+
+    config_parser = subparsers.add_parser(
+        "config", help="View or change configuration (config.yaml); e.g. llm.provider, llm.base_url, llm.model")
+    config_parser.add_argument("action", choices=["get", "set", "show"],
+                               help="show: print effective settings; get KEY; set KEY VALUE")
+    config_parser.add_argument("key", nargs="?", default=None,
+                               help="Dotted config key, e.g. llm.provider or log_level")
+    config_parser.add_argument("value", nargs="?", default=None, help="New value (for set)")
+    config_parser.add_argument("--file", default=None,
+                               help="Config file to edit (default: the repo's config.yaml)")
+    config_parser.set_defaults(func=_config_command)
 
     export_parser = subparsers.add_parser(
         "export-memo",

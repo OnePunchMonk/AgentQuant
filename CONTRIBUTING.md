@@ -14,7 +14,7 @@ python -m pip install -e ".[dev]"
 
 - **This repo (`AgentQuant`)** — `src/`, `tests/`, CI, and installable package only. No top-level `scripts/`; benchmark and export runners live in [agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts) under `scripts/` and `benchmarks/`.
 - **Artifacts** — docs, dashboards, experiment outputs, and scripts that call the installed package.
-- **Package CLI** — `agentquant export-memo` (and `agentquant-export-memo`) for P3 bundles/memos; list/compare are JSON-first helpers.
+- **Package CLI** — `agentquant export-memo` (and `agentquant-export-memo`) for P3 bundles/memos; list/compare are JSON-first helpers. `agentquant config get|set|show` reads and edits configuration (e.g. `agentquant config set llm.base_url http://localhost:11434/v1`).
 
 The offline demo and tests do not require API keys. Install the optional `llm` extra only when working on provider-backed features; credentials are still optional for the offline workflow. Never commit keys or `.env` files.
 

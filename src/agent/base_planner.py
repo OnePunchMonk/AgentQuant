@@ -2,8 +2,9 @@
 Base Planner — LLM Abstraction Layer
 =====================================
 
-Provides BasePlanner ABC with concrete implementations for Gemini, OpenAI, and
-fallback (no-LLM) planners. Factory function reads provider from config.
+Provides BasePlanner ABC with concrete implementations for Gemini, OpenAI
+(and any OpenAI-compatible endpoint), Claude, and fallback (no-LLM) planners.
+Factory function reads provider from config.
 """
 
 import json
@@ -24,6 +25,11 @@ load_dotenv()
 T = TypeVar("T")
 
 _PLACEHOLDER_KEYS = {"your_gemini_api_key_here", "you api key"}
+
+# Default base URLs when the provider is an OpenAI-compatible local server.
+_OLLAMA_BASE_URL = "http://localhost:11434/v1"
+_OLLAMA_DEFAULT_MODEL = "llama3.2"
+_OPENAI_DEFAULT_MODEL = "gpt-4o-mini"
 
 
 def _looks_like_valid_key(key: str) -> bool:
@@ -165,27 +171,71 @@ class LangChainPlanner(BasePlanner):
 
 
 class OpenAIPlanner(BasePlanner):
-    """OpenAI implementation for users with an OpenAI key."""
+    """OpenAI-compatible implementation.
+
+    Talks to any server that exposes the chat-completions API: OpenAI itself,
+    vLLM, LiteLLM, OpenRouter, Ollama (`/v1`), etc. Endpoint and model come
+    from config.yaml (`llm.base_url`, `llm.model`, `llm.api_key_env`) with env
+    overrides AGENTQUANT_LLM_BASE_URL and the named api-key env var.
+    """
 
     def __init__(self):
-        self._api_key = os.getenv("OPENAI_API_KEY", "")
+        self._base_url = self._resolve_base_url()
+        self._api_key = self._resolve_api_key()
+        self._model_name = self._resolve_model()
+
+    def _resolve_base_url(self) -> Optional[str]:
+        base_url = os.getenv("AGENTQUANT_LLM_BASE_URL") or config.llm.base_url
+        if not base_url and config.llm.provider == "ollama":
+            base_url = _OLLAMA_BASE_URL
+        return base_url or None
+
+    def _resolve_api_key(self) -> str:
+        """The configured api-key env var wins; fall back to OPENAI_API_KEY."""
+        env_var = config.llm.api_key_env
+        if env_var:
+            key = os.getenv(env_var, "")
+            if key:
+                return key
+        return os.getenv("OPENAI_API_KEY", "")
+
+    def _resolve_model(self) -> str:
+        model = config.llm.model
+        # Sensible defaults when the model was left at the Gemini default.
+        if model.startswith("gemini-"):
+            if config.llm.provider == "ollama":
+                logger.info(
+                    "llm.model is a Gemini id; defaulting Ollama planner to '%s'. "
+                    "Set llm.model to your served model.",
+                    _OLLAMA_DEFAULT_MODEL,
+                )
+                return _OLLAMA_DEFAULT_MODEL
+            logger.info(
+                "llm.model is a Gemini id; defaulting OpenAI planner to '%s'. "
+                "Set llm.model for a custom endpoint.",
+                _OPENAI_DEFAULT_MODEL,
+            )
+            return _OPENAI_DEFAULT_MODEL
+        return model
 
     def is_available(self) -> bool:
-        if not _looks_like_valid_key(self._api_key):
-            return False
         try:
             import openai  # noqa: F401
-            return True
         except ImportError:
             return False
+        # Local OpenAI-compatible servers often accept any (or no) key, so a
+        # configured base_url makes this planner available on its own.
+        if self._base_url:
+            return True
+        return _looks_like_valid_key(self._api_key)
 
     def generate_proposals(self, prompt: str, n: int = 5) -> List[Dict[str, Any]]:
         import openai
 
-        client = openai.OpenAI(api_key=self._api_key)
+        client = openai.OpenAI(api_key=self._api_key or "not-set", base_url=self._base_url)
         response = _call_with_retry(
             lambda: client.chat.completions.create(
-                model="gpt-4o-mini",
+                model=self._model_name,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=config.llm.temperature,
             ),
@@ -247,6 +297,8 @@ def create_planner(provider: Optional[str] = None) -> BasePlanner:
     Factory: create the appropriate planner based on config or override.
 
     Priority: LangChain Gemini > raw Gemini > OpenAI > Fallback.
+    Providers "openai" and "ollama" both route to OpenAIPlanner, which honours
+    llm.base_url (any OpenAI-compatible endpoint).
     """
     provider = provider or config.llm.provider
 
@@ -254,7 +306,7 @@ def create_planner(provider: Optional[str] = None) -> BasePlanner:
         "gemini": [LangChainPlanner, GeminiPlanner],
         "openai": [OpenAIPlanner],
         "claude": [ClaudePlanner],
-        "ollama": [FallbackPlanner],  # placeholder for future Ollama support
+        "ollama": [OpenAIPlanner],  # Ollama exposes an OpenAI-compatible /v1 API
     }
 
     candidates = planners.get(provider, [GeminiPlanner, OpenAIPlanner, ClaudePlanner])
