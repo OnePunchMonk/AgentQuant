@@ -1,0 +1,937 @@
+{
+ "web_search": false,
+ "search_window": [
+  "2025-01-02",
+  "2025-12-31"
+ ],
+ "test_window": [
+  "2026-01-02",
+  "2026-12-01"
+ ],
+ "universe": [
+  "AAPL",
+  "MSFT",
+  "NVDA",
+  "AMZN",
+  "GOOGL",
+  "META",
+  "TSLA",
+  "AVGO",
+  "COST",
+  "NFLX"
+ ],
+ "glm_5_3_proposals": [
+  {
+   "fast_window": 20,
+   "slow_window": 50,
+   "confidence": 0.8
+  },
+  {
+   "fast_window": 15,
+   "slow_window": 30,
+   "confidence": 0.7
+  },
+  {
+   "fast_window": 30,
+   "slow_window": 80,
+   "confidence": 0.65
+  },
+  {
+   "fast_window": 10,
+   "slow_window": 20,
+   "confidence": 0.5
+  },
+  {
+   "fast_window": 40,
+   "slow_window": 100,
+   "confidence": 0.4
+  }
+ ],
+ "coevolution": {
+  "generations": 15,
+  "history": [
+   {
+    "generation": 0,
+    "best_common_fitness": 1.0536,
+    "best_harness": {
+     "horizon": 3,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 1,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 2,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 3,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 4,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 5,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 6,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 7,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 8,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 9,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 10,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 11,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 12,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 13,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   },
+   {
+    "generation": 14,
+    "best_common_fitness": 1.1164,
+    "best_harness": {
+     "horizon": 5,
+     "trend_filter": false,
+     "dd_gate": 0.25,
+     "selection_rule": "mean_sharpe",
+     "use_web_search": false
+    },
+    "best_strategy": [
+     50,
+     80
+    ]
+   }
+  ],
+  "seed": 7,
+  "reached_exhaustive_optimum": true,
+  "seed_sweep": [
+   {
+    "seed": 8,
+    "search_fitness": 1.1164,
+    "reached_exhaustive_optimum": true
+   },
+   {
+    "seed": 9,
+    "search_fitness": 1.1164,
+    "reached_exhaustive_optimum": true
+   },
+   {
+    "seed": 10,
+    "search_fitness": 1.1164,
+    "reached_exhaustive_optimum": true
+   },
+   {
+    "seed": 11,
+    "search_fitness": 1.1164,
+    "reached_exhaustive_optimum": true
+   }
+  ],
+  "winner": {
+   "harness": {
+    "horizon": 5,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "fast": 50,
+   "slow": 80,
+   "search_fitness": 1.1164
+  },
+  "test_2026": {
+   "mean_sharpe": -0.5889,
+   "mean_max_drawdown": 0.281,
+   "names_clearing_0_3": 1,
+   "names": [
+    {
+     "ticker": "AAPL",
+     "sharpe": 0.7513,
+     "max_drawdown": 0.1271
+    },
+    {
+     "ticker": "MSFT",
+     "sharpe": -0.4769,
+     "max_drawdown": 0.2338
+    },
+    {
+     "ticker": "NVDA",
+     "sharpe": -1.0933,
+     "max_drawdown": 0.357
+    },
+    {
+     "ticker": "AMZN",
+     "sharpe": -1.4937,
+     "max_drawdown": 0.3601
+    },
+    {
+     "ticker": "GOOGL",
+     "sharpe": -0.6494,
+     "max_drawdown": 0.3389
+    },
+    {
+     "ticker": "META",
+     "sharpe": 0.219,
+     "max_drawdown": 0.2787
+    },
+    {
+     "ticker": "TSLA",
+     "sharpe": -0.6704,
+     "max_drawdown": 0.3899
+    },
+    {
+     "ticker": "AVGO",
+     "sharpe": -0.1121,
+     "max_drawdown": 0.2503
+    },
+    {
+     "ticker": "COST",
+     "sharpe": -0.121,
+     "max_drawdown": 0.155
+    },
+    {
+     "ticker": "NFLX",
+     "sharpe": -2.243,
+     "max_drawdown": 0.3196
+    }
+   ]
+  }
+ },
+ "exhaustive_search_2025": {
+  "winner": {
+   "harness": {
+    "horizon": 5,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "fast": 50,
+   "slow": 80,
+   "search_fitness": 1.1164
+  },
+  "test_2026": {
+   "mean_sharpe": -0.5889,
+   "mean_max_drawdown": 0.281,
+   "names_clearing_0_3": 1,
+   "names": [
+    {
+     "ticker": "AAPL",
+     "sharpe": 0.7513,
+     "max_drawdown": 0.1271
+    },
+    {
+     "ticker": "MSFT",
+     "sharpe": -0.4769,
+     "max_drawdown": 0.2338
+    },
+    {
+     "ticker": "NVDA",
+     "sharpe": -1.0933,
+     "max_drawdown": 0.357
+    },
+    {
+     "ticker": "AMZN",
+     "sharpe": -1.4937,
+     "max_drawdown": 0.3601
+    },
+    {
+     "ticker": "GOOGL",
+     "sharpe": -0.6494,
+     "max_drawdown": 0.3389
+    },
+    {
+     "ticker": "META",
+     "sharpe": 0.219,
+     "max_drawdown": 0.2787
+    },
+    {
+     "ticker": "TSLA",
+     "sharpe": -0.6704,
+     "max_drawdown": 0.3899
+    },
+    {
+     "ticker": "AVGO",
+     "sharpe": -0.1121,
+     "max_drawdown": 0.2503
+    },
+    {
+     "ticker": "COST",
+     "sharpe": -0.121,
+     "max_drawdown": 0.155
+    },
+    {
+     "ticker": "NFLX",
+     "sharpe": -2.243,
+     "max_drawdown": 0.3196
+    }
+   ]
+  }
+ },
+ "glm_top_pick": {
+  "harness_baseline": {
+   "horizon": 1,
+   "trend_filter": false,
+   "dd_gate": 0.25,
+   "selection_rule": "mean_sharpe",
+   "use_web_search": false
+  },
+  "fast": 20,
+  "slow": 50,
+  "test_2026": {
+   "mean_sharpe": -0.3555,
+   "mean_max_drawdown": 0.239,
+   "names_clearing_0_3": 1,
+   "names": [
+    {
+     "ticker": "AAPL",
+     "sharpe": 0.5251,
+     "max_drawdown": 0.1271
+    },
+    {
+     "ticker": "MSFT",
+     "sharpe": -0.5405,
+     "max_drawdown": 0.2143
+    },
+    {
+     "ticker": "NVDA",
+     "sharpe": -0.0988,
+     "max_drawdown": 0.2094
+    },
+    {
+     "ticker": "AMZN",
+     "sharpe": -0.7216,
+     "max_drawdown": 0.2579
+    },
+    {
+     "ticker": "GOOGL",
+     "sharpe": -0.3946,
+     "max_drawdown": 0.2303
+    },
+    {
+     "ticker": "META",
+     "sharpe": -0.9785,
+     "max_drawdown": 0.3456
+    },
+    {
+     "ticker": "TSLA",
+     "sharpe": 0.0778,
+     "max_drawdown": 0.2143
+    },
+    {
+     "ticker": "AVGO",
+     "sharpe": -0.6125,
+     "max_drawdown": 0.3243
+    },
+    {
+     "ticker": "COST",
+     "sharpe": 0.2678,
+     "max_drawdown": 0.1739
+    },
+    {
+     "ticker": "NFLX",
+     "sharpe": -1.079,
+     "max_drawdown": 0.2927
+    }
+   ]
+  }
+ },
+ "glm_proposals_test_2026": [
+  {
+   "fast": 20,
+   "slow": 50,
+   "harness": {
+    "horizon": 1,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "test_2026": {
+    "mean_sharpe": -0.3555,
+    "mean_max_drawdown": 0.239,
+    "names_clearing_0_3": 1,
+    "names": [
+     {
+      "ticker": "AAPL",
+      "sharpe": 0.5251,
+      "max_drawdown": 0.1271
+     },
+     {
+      "ticker": "MSFT",
+      "sharpe": -0.5405,
+      "max_drawdown": 0.2143
+     },
+     {
+      "ticker": "NVDA",
+      "sharpe": -0.0988,
+      "max_drawdown": 0.2094
+     },
+     {
+      "ticker": "AMZN",
+      "sharpe": -0.7216,
+      "max_drawdown": 0.2579
+     },
+     {
+      "ticker": "GOOGL",
+      "sharpe": -0.3946,
+      "max_drawdown": 0.2303
+     },
+     {
+      "ticker": "META",
+      "sharpe": -0.9785,
+      "max_drawdown": 0.3456
+     },
+     {
+      "ticker": "TSLA",
+      "sharpe": 0.0778,
+      "max_drawdown": 0.2143
+     },
+     {
+      "ticker": "AVGO",
+      "sharpe": -0.6125,
+      "max_drawdown": 0.3243
+     },
+     {
+      "ticker": "COST",
+      "sharpe": 0.2678,
+      "max_drawdown": 0.1739
+     },
+     {
+      "ticker": "NFLX",
+      "sharpe": -1.079,
+      "max_drawdown": 0.2927
+     }
+    ]
+   }
+  },
+  {
+   "fast": 15,
+   "slow": 30,
+   "harness": {
+    "horizon": 1,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "test_2026": {
+    "mean_sharpe": -0.1734,
+    "mean_max_drawdown": 0.2275,
+    "names_clearing_0_3": 2,
+    "names": [
+     {
+      "ticker": "AAPL",
+      "sharpe": 0.7051,
+      "max_drawdown": 0.1233
+     },
+     {
+      "ticker": "MSFT",
+      "sharpe": 0.0677,
+      "max_drawdown": 0.2797
+     },
+     {
+      "ticker": "NVDA",
+      "sharpe": -0.1752,
+      "max_drawdown": 0.2204
+     },
+     {
+      "ticker": "AMZN",
+      "sharpe": -0.3915,
+      "max_drawdown": 0.2448
+     },
+     {
+      "ticker": "GOOGL",
+      "sharpe": -0.8733,
+      "max_drawdown": 0.2355
+     },
+     {
+      "ticker": "META",
+      "sharpe": -1.2795,
+      "max_drawdown": 0.3401
+     },
+     {
+      "ticker": "TSLA",
+      "sharpe": 0.2543,
+      "max_drawdown": 0.1565
+     },
+     {
+      "ticker": "AVGO",
+      "sharpe": -0.1465,
+      "max_drawdown": 0.3108
+     },
+     {
+      "ticker": "COST",
+      "sharpe": 1.0687,
+      "max_drawdown": 0.1386
+     },
+     {
+      "ticker": "NFLX",
+      "sharpe": -0.9635,
+      "max_drawdown": 0.2252
+     }
+    ]
+   }
+  },
+  {
+   "fast": 30,
+   "slow": 80,
+   "harness": {
+    "horizon": 1,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "test_2026": {
+    "mean_sharpe": -0.5102,
+    "mean_max_drawdown": 0.2563,
+    "names_clearing_0_3": 2,
+    "names": [
+     {
+      "ticker": "AAPL",
+      "sharpe": 0.802,
+      "max_drawdown": 0.1271
+     },
+     {
+      "ticker": "MSFT",
+      "sharpe": -0.435,
+      "max_drawdown": 0.2338
+     },
+     {
+      "ticker": "NVDA",
+      "sharpe": -1.1226,
+      "max_drawdown": 0.3401
+     },
+     {
+      "ticker": "AMZN",
+      "sharpe": -1.5142,
+      "max_drawdown": 0.3096
+     },
+     {
+      "ticker": "GOOGL",
+      "sharpe": -1.1259,
+      "max_drawdown": 0.2699
+     },
+     {
+      "ticker": "META",
+      "sharpe": -1.1198,
+      "max_drawdown": 0.2984
+     },
+     {
+      "ticker": "TSLA",
+      "sharpe": -0.1928,
+      "max_drawdown": 0.2839
+     },
+     {
+      "ticker": "AVGO",
+      "sharpe": -0.3396,
+      "max_drawdown": 0.2503
+     },
+     {
+      "ticker": "COST",
+      "sharpe": 0.919,
+      "max_drawdown": 0.1444
+     },
+     {
+      "ticker": "NFLX",
+      "sharpe": -0.9732,
+      "max_drawdown": 0.3058
+     }
+    ]
+   }
+  },
+  {
+   "fast": 10,
+   "slow": 20,
+   "harness": {
+    "horizon": 1,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "test_2026": {
+    "mean_sharpe": -0.0297,
+    "mean_max_drawdown": 0.2324,
+    "names_clearing_0_3": 4,
+    "names": [
+     {
+      "ticker": "AAPL",
+      "sharpe": 1.2416,
+      "max_drawdown": 0.1078
+     },
+     {
+      "ticker": "MSFT",
+      "sharpe": 0.5488,
+      "max_drawdown": 0.1593
+     },
+     {
+      "ticker": "NVDA",
+      "sharpe": -0.2234,
+      "max_drawdown": 0.1883
+     },
+     {
+      "ticker": "AMZN",
+      "sharpe": -0.1396,
+      "max_drawdown": 0.2455
+     },
+     {
+      "ticker": "GOOGL",
+      "sharpe": 0.0319,
+      "max_drawdown": 0.2016
+     },
+     {
+      "ticker": "META",
+      "sharpe": -0.9552,
+      "max_drawdown": 0.3383
+     },
+     {
+      "ticker": "TSLA",
+      "sharpe": 0.429,
+      "max_drawdown": 0.1894
+     },
+     {
+      "ticker": "AVGO",
+      "sharpe": -1.0051,
+      "max_drawdown": 0.4375
+     },
+     {
+      "ticker": "COST",
+      "sharpe": 1.1248,
+      "max_drawdown": 0.1897
+     },
+     {
+      "ticker": "NFLX",
+      "sharpe": -1.3501,
+      "max_drawdown": 0.2668
+     }
+    ]
+   }
+  },
+  {
+   "fast": 40,
+   "slow": 100,
+   "harness": {
+    "horizon": 1,
+    "trend_filter": false,
+    "dd_gate": 0.25,
+    "selection_rule": "mean_sharpe",
+    "use_web_search": false
+   },
+   "test_2026": {
+    "mean_sharpe": -0.6819,
+    "mean_max_drawdown": 0.2747,
+    "names_clearing_0_3": 2,
+    "names": [
+     {
+      "ticker": "AAPL",
+      "sharpe": 0.8197,
+      "max_drawdown": 0.1271
+     },
+     {
+      "ticker": "MSFT",
+      "sharpe": -0.8318,
+      "max_drawdown": 0.2005
+     },
+     {
+      "ticker": "NVDA",
+      "sharpe": -1.0487,
+      "max_drawdown": 0.3473
+     },
+     {
+      "ticker": "AMZN",
+      "sharpe": -0.9973,
+      "max_drawdown": 0.3628
+     },
+     {
+      "ticker": "GOOGL",
+      "sharpe": -0.9497,
+      "max_drawdown": 0.3375
+     },
+     {
+      "ticker": "META",
+      "sharpe": -1.347,
+      "max_drawdown": 0.366
+     },
+     {
+      "ticker": "TSLA",
+      "sharpe": -0.5629,
+      "max_drawdown": 0.3716
+     },
+     {
+      "ticker": "AVGO",
+      "sharpe": -0.2379,
+      "max_drawdown": 0.2503
+     },
+     {
+      "ticker": "COST",
+      "sharpe": 0.3149,
+      "max_drawdown": 0.139
+     },
+     {
+      "ticker": "NFLX",
+      "sharpe": -1.9786,
+      "max_drawdown": 0.2447
+     }
+    ]
+   }
+  }
+ ],
+ "fixed_harness_strategy_only_control": {
+  "harness": {
+   "horizon": 1,
+   "trend_filter": false,
+   "dd_gate": 0.25,
+   "selection_rule": "mean_sharpe",
+   "use_web_search": false
+  },
+  "fast": 50,
+  "slow": 80,
+  "test_2026": {
+   "mean_sharpe": -0.719,
+   "mean_max_drawdown": 0.2847,
+   "names_clearing_0_3": 1,
+   "names": [
+    {
+     "ticker": "AAPL",
+     "sharpe": 1.0546,
+     "max_drawdown": 0.1271
+    },
+    {
+     "ticker": "MSFT",
+     "sharpe": -0.5359,
+     "max_drawdown": 0.2338
+    },
+    {
+     "ticker": "NVDA",
+     "sharpe": -1.4791,
+     "max_drawdown": 0.3892
+    },
+    {
+     "ticker": "AMZN",
+     "sharpe": -1.5952,
+     "max_drawdown": 0.3419
+    },
+    {
+     "ticker": "GOOGL",
+     "sharpe": -1.0115,
+     "max_drawdown": 0.3513
+    },
+    {
+     "ticker": "META",
+     "sharpe": -0.0477,
+     "max_drawdown": 0.2787
+    },
+    {
+     "ticker": "TSLA",
+     "sharpe": -0.6328,
+     "max_drawdown": 0.3869
+    },
+    {
+     "ticker": "AVGO",
+     "sharpe": -0.613,
+     "max_drawdown": 0.252
+    },
+    {
+     "ticker": "COST",
+     "sharpe": 0.0082,
+     "max_drawdown": 0.1578
+    },
+    {
+     "ticker": "NFLX",
+     "sharpe": -2.3375,
+     "max_drawdown": 0.3283
+    }
+   ]
+  }
+ },
+ "buy_and_hold_2026": {
+  "mean_sharpe": 0.278,
+  "mean_max_drawdown": 0.3081
+ },
+ "oracle_2026_diagnostic": {
+  "best": {
+   "fast": 15,
+   "slow": 30,
+   "horizon": 3,
+   "trend_filter": true,
+   "mean_sharpe": 0.0774
+  },
+  "positive_configs": 6,
+  "total_configs": 186
+ }
+}
