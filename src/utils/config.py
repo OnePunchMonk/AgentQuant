@@ -8,7 +8,7 @@ Loads from config.yaml and exposes a typed config object.
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import yaml
 from pydantic import BaseModel, Field, field_validator
@@ -60,6 +60,9 @@ class AgentConfig(BaseModel):
     # information about the period the final accept/reject decision is
     # graded on. Set to 0 to disable (restores old in-sample-only behavior).
     holdout_fraction: float = 0.2
+    # Tournament selection rule: "sharpe" (raw in-sample Sharpe, original)
+    # or "dsr" (deflated Sharpe, penalizes winners of large trial families).
+    selection: Literal["sharpe", "dsr"] = "sharpe"
 
 
 class BacktestConfig(BaseModel):

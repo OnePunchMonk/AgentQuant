@@ -502,19 +502,24 @@ def backtest_node(state: AgentState) -> AgentState:
     except Exception:
         logger.warning("Failed to record trials in memory", exc_info=True)
 
-    # Sort by Sharpe
+    # Sort by Sharpe for reporting; the winner is chosen by the configured
+    # selection rule (raw Sharpe by default, deflated Sharpe to penalize
+    # multiple-testing winners — see src/agent/selection.py).
     results.sort(key=lambda x: x.get("sharpe", 0.0), reverse=True)
     state["results"] = results
     state["all_results"] = state.get("all_results", []) + results
 
     if results:
-        best = results[0]
+        from src.agent.selection import select_best
+        mode = config.agent.selection
+        family = state["all_results"]  # every trial so far, for the DSR hurdle
+        best = select_best(results, mode=mode, family=family)
         previous_best = state.get("best_result")
-        if previous_best is not None and previous_best.get("sharpe", float("-inf")) > best.get("sharpe", float("-inf")):
-            # Keep the best candidate seen across all iterations. Previously this
-            # was overwritten each round, so a worse later iteration replaced the
-            # winner that holdout grading and storage then used.
-            best = previous_best
+        if previous_best is not None:
+            # Keep the best candidate seen across all iterations (a worse later
+            # round must not replace the winner holdout grading uses), judged by
+            # the same selection rule as the per-round pick.
+            best = select_best([best, previous_best], mode=mode, family=family)
         state["best_result"] = best
         state["run_log"].append(
             f"Best: Sharpe={best['sharpe']:.2f}, Return={best['total_return']:.1%}, "
