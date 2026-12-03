@@ -5,7 +5,11 @@ Reproduces bench/BENCH_COEVOLUTION_GLM53_2025_2026.md.
 Discipline enforced here:
   * fitness, selection, crossover and mutation all run inside the search window
     2025-01-02..2025-12-31;
-  * the test window 2026-01-02..2026-12-01 is scored once, at the very end;
+  * the test window 2026-01-02..2026-12-01 is never used by selection; it is only
+    scored at the end (the winner, the exhaustive winner, the GLM proposals, plus a
+    clearly labelled hindsight oracle that does scan it);
+  * indicators for the test window are warmed up on 2025 prices, so scoring starts
+    from live-like state instead of a cold start;
   * web search is pinned off (no retrieval in this loop).
 
 Usage:
@@ -57,11 +61,20 @@ def fetch_all(data_dir: Path) -> None:
         df.to_parquet(data_dir / f"{t}.parquet")
 
 
-def load(ticker: str, window, data_dir: Path) -> pd.DataFrame:
+def load(ticker: str, window, data_dir: Path, warmup: bool = False) -> pd.DataFrame:
+    """Prices for ``window``. With ``warmup`` the frame also carries earlier history
+    so indicators are warm; scoring is restricted to the window via ``score_from``."""
     df = pd.read_parquet(data_dir / f"{ticker}.parquet")
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
-    return df.loc[pd.Timestamp(window[0]):pd.Timestamp(window[1])]
+    lo = None if warmup else pd.Timestamp(window[0])
+    out = df.loc[lo:pd.Timestamp(window[1])].copy()
+    if warmup:
+        out.attrs["score_from"] = pd.Timestamp(window[0])
+        first_day = out.loc[pd.Timestamp(window[0]):].index
+        if len(first_day) == 0:
+            raise ValueError(f"{ticker}: no rows in test window {window}")
+    return out
 
 
 def run_one(df, fast, slow, horizon, trend_filter):
@@ -75,6 +88,9 @@ def run_one(df, fast, slow, horizon, trend_filter):
     if horizon > 1:
         sig = sig.iloc[::horizon].reindex(sig.index, method="ffill")
     strat = close.pct_change().fillna(0) * sig.shift(1).fillna(0)
+    start = df.attrs.get("score_from")
+    if start is not None:
+        strat = strat.loc[start:]  # score only the window; indicators were warm
     return float(calculate_sharpe(strat)), float(max_drawdown_from_equity((1 + strat).cumprod()))
 
 
@@ -143,9 +159,10 @@ def coevolve(seeds, data_search, generations=15, harness_pop=10, strat_pop=26, s
         return cache[k]
 
     harnesses = [Harness.random_genome(rng) for _ in range(harness_pop)]
-    strategies = list(seeds) + [s for s in GRID if s not in seeds]
-    rng.shuffle(strategies)
-    strategies = strategies[:strat_pop]
+    seeds = list(dict.fromkeys(seeds))
+    rest = [s for s in GRID if s not in seeds]
+    rng.shuffle(rest)
+    strategies = (seeds + rest)[:max(strat_pop, len(seeds))]  # proposals always enter gen 0
 
     history = []
     for gen in range(generations):
@@ -166,7 +183,13 @@ def coevolve(seeds, data_search, generations=15, harness_pop=10, strat_pop=26, s
         elite = [h for _, h, _ in ranked[: max(2, harness_pop // 2)]]
         harnesses = elite + [rng.choice(elite).mutate(rng) for _ in range(harness_pop - len(elite))]
 
-        pool = [s for _, _, s in ranked[: max(2, harness_pop // 2)] if s] + strategies
+        def strat_fitness(st):
+            fits = [statistics.mean(x for x, _ in p) for h in harnesses
+                    if (p := perf(h, st)) and h.feasible(p)]
+            return max(fits) if fits else float("-inf")
+
+        picks = [s for _, _, s in ranked[: max(2, harness_pop // 2)] if s]
+        pool = list(dict.fromkeys(picks + sorted(strategies, key=strat_fitness, reverse=True)))
         strategies = pool[: strat_pop // 2]
         while len(strategies) < strat_pop:
             f, s = rng.choice(pool)
@@ -174,7 +197,8 @@ def coevolve(seeds, data_search, generations=15, harness_pop=10, strat_pop=26, s
                 f = rng.choice([x for x in FAST if x < s])
             else:
                 s = rng.choice([x for x in SLOW if x > f])
-            strategies.append((f, s))
+            if (f, s) not in strategies:
+                strategies.append((f, s))
 
     final = []
     for h in harnesses:
@@ -182,6 +206,9 @@ def coevolve(seeds, data_search, generations=15, harness_pop=10, strat_pop=26, s
         if feas:
             pick = max(feas, key=lambda x: x[0])[1]
             final.append((statistics.mean(s for s, _ in perf(h, pick)), h, pick))
+    if not final:
+        raise RuntimeError("no feasible (harness, strategy) pair in the final population; "
+                           "relax dd_gate or widen the grid")
     final.sort(key=lambda x: x[0], reverse=True)
     return final[0], history
 
@@ -204,7 +231,10 @@ def exhaustive(data_search):
 def score(strat, harness, data):
     rows = []
     for t in UNIVERSE:
-        sh, dd = run_one(data[t], strat[0], strat[1], harness.horizon, harness.trend_filter)
+        res = run_one(data[t], strat[0], strat[1], harness.horizon, harness.trend_filter)
+        if res is None:
+            raise ValueError(f"{t}: window too short for slow={strat[1]}")
+        sh, dd = res
         rows.append({"ticker": t, "sharpe": round(sh, 4), "max_drawdown": round(dd, 4)})
     shs = [r["sharpe"] for r in rows]
     return {"mean_sharpe": round(statistics.mean(shs), 4),
@@ -217,9 +247,13 @@ def buy_and_hold(data):
     sh, dd = [], []
     for t in UNIVERSE:
         c = data[t]["Close"].astype(float).dropna()
-        r = c.pct_change().dropna()
-        sh.append(float(r.mean() / r.std() * (252 ** 0.5)))
-        dd.append(float((c / c.cummax() - 1).min()))
+        r = c.pct_change().fillna(0)
+        start = data[t].attrs.get("score_from")
+        if start is not None:
+            r = r.loc[start:]
+        # same Sharpe function and positive-drawdown convention as the strategies
+        sh.append(float(calculate_sharpe(r)))
+        dd.append(float(max_drawdown_from_equity((1 + r).cumprod())))
     return {"mean_sharpe": round(statistics.mean(sh), 4),
             "mean_max_drawdown": round(statistics.mean(dd), 4)}
 
@@ -228,12 +262,12 @@ def oracle_2026(data_test):
     """Diagnostic: which config would have won 2026 with hindsight. In-sample by construction."""
     rows = []
     for f, s in GRID:
-        for h in (1, 3, 5):
-            per = [run_one(data_test[t], f, s, h, False) for t in UNIVERSE]
-            rows.append((statistics.mean(p[0] for p in per), f, s, h))
+        for h, tf in itertools.product((1, 3, 5), (False, True)):
+            per = [run_one(data_test[t], f, s, h, tf) for t in UNIVERSE]
+            rows.append((statistics.mean(p[0] for p in per), f, s, h, tf))
     rows.sort(reverse=True)
     return {"best": {"fast": rows[0][1], "slow": rows[0][2], "horizon": rows[0][3],
-                     "mean_sharpe": round(rows[0][0], 4)},
+                     "trend_filter": rows[0][4], "mean_sharpe": round(rows[0][0], 4)},
             "positive_configs": sum(1 for r in rows if r[0] > 0),
             "total_configs": len(rows)}
 
@@ -243,6 +277,10 @@ def main() -> int:
     ap.add_argument("--data-dir", default=".agentquant/coevolve_data")
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--seed-sweep", type=int, default=0,
+                    help="also run this many extra seeds and report how often the "
+                         "co-evolution reaches the exhaustive search fitness")
     args = ap.parse_args()
 
     data_dir = Path(args.data_dir)
@@ -250,12 +288,26 @@ def main() -> int:
         fetch_all(data_dir)
 
     data_search = {t: load(t, SEARCH, data_dir) for t in UNIVERSE}
-    data_test = {t: load(t, TEST, data_dir) for t in UNIVERSE}
+    data_test = {t: load(t, TEST, data_dir, warmup=True) for t in UNIVERSE}
+    for t in UNIVERSE:
+        last = data_test[t].index[-1]
+        if last < pd.Timestamp(TEST[1]) - pd.Timedelta(days=4):
+            raise SystemExit(f"{t}: test data ends {last.date()}, before {TEST[1]}; "
+                             "re-run with --fetch once the window is complete")
 
     seeds = [(p["fast_window"], p["slow_window"]) for p in GLM_SEEDS]
-    (fit, h_best, s_best), history = coevolve(seeds, data_search)
+    (fit, h_best, s_best), history = coevolve(seeds, data_search, seed=args.seed)
     ex_fit, ex_h, ex_s = exhaustive(data_search)
     base = Harness(1, False, 0.25, "mean_sharpe")
+    # controls: same fixed harness, strategy chosen by exhaustive 2025 search only
+    fixed = [(base.pick_rank(p), st) for st in GRID
+             if (p := per_name(st, base, data_search)) and base.feasible(p)]
+    fixed_pick = max(fixed)[1] if fixed else None
+    sweep = []
+    for sd in range(args.seed + 1, args.seed + 1 + args.seed_sweep):
+        (f2, _, _), _ = coevolve(seeds, data_search, seed=sd)
+        sweep.append({"seed": sd, "search_fitness": round(f2, 4),
+                      "reached_exhaustive_optimum": abs(f2 - ex_fit) < 1e-9})
 
     report = {
         "web_search": WEB_SEARCH,
@@ -266,7 +318,11 @@ def main() -> int:
         "coevolution": {
             "generations": len(history),
             "history": history,
+            "seed": args.seed,
+            # exhaustive maximises mean Sharpe over all feasible pairs, an upper
+            # bound on the co-evolution fitness; equality means it hit the optimum
             "reached_exhaustive_optimum": abs(fit - ex_fit) < 1e-9,
+            "seed_sweep": sweep,
             "winner": {"harness": h_best.to_dict(), "fast": s_best[0], "slow": s_best[1],
                        "search_fitness": round(fit, 4)},
             "test_2026": score(s_best, h_best, data_test),
@@ -280,6 +336,13 @@ def main() -> int:
             "harness_baseline": base.to_dict(), "fast": seeds[0][0], "slow": seeds[0][1],
             "test_2026": score(seeds[0], base, data_test),
         },
+        "glm_proposals_test_2026": [
+            {"fast": f, "slow": sl, "harness": base.to_dict(), "test_2026": score((f, sl), base, data_test)}
+            for f, sl in seeds
+        ],
+        "fixed_harness_strategy_only_control": (
+            {"harness": base.to_dict(), "fast": fixed_pick[0], "slow": fixed_pick[1],
+             "test_2026": score(fixed_pick, base, data_test)} if fixed_pick else None),
         "buy_and_hold_2026": buy_and_hold(data_test),
         "oracle_2026_diagnostic": oracle_2026(data_test),
     }
