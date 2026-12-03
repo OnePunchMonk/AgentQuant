@@ -2,6 +2,19 @@
 
 **A trustworthy way to find out whether an AI research agent is actually improving, or just trying more things.**
 
+## Where things live
+
+This repo holds the code, tests, CI and the result files that CI checks. Everything else lives in a companion repo, **[agentquant-artifacts](https://github.com/OnePunchMonk/agentquant-artifacts)**:
+
+| Looking for | Go to |
+|---|---|
+| Design docs, experiment write-ups, diagrams (including the images below) | [`agentquant-artifacts/docs`](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/docs) |
+| Roadmap, design notes, changelog | [`agentquant-artifacts/notes`](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/notes) |
+| Benchmark runners and their outputs | [`agentquant-artifacts/benchmarks`](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/benchmarks) and [`results`](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/results) |
+| Streamlit dashboard, notebooks, screenshots | [`agentquant-artifacts/app`](https://github.com/OnePunchMonk/agentquant-artifacts/tree/main/app), `notebooks/`, `screenshots/` |
+
+Benchmark write-ups added to this repo live in [`bench/`](bench/). Library code (`src/...`) stays here; the runners in agentquant-artifacts call the installed package.
+
 ## Architecture
 
 ### High-level design
