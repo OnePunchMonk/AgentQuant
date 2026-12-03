@@ -110,10 +110,12 @@ Best configs by mean IS Sharpe across names:
 - **On the anchor slice GLM 5.3 proposes better in-sample picks** — mean 0.934 vs 0.662, best
   1.216 (40/150) vs 0.947 (30/150). Higher confidence too: GLM put 0.85 on its top pick,
   DeepSeek 0.66.
-- **Neither model beats the gate out of sample.** Every best-IS pick has a
-  positive IS−holdout gap of 1.0 or more, and the top picks land at −0.18 to −0.19 holdout
-  Sharpe, under the 0.3 gate. Only the low-turnover 20/100 config held up (+0.552), and
-  both models proposed it.
+- **Neither model's top in-sample pick beats the gate out of sample.** Each model's best-IS
+  pick (DeepSeek 30/150, GLM 40/150) has an IS−holdout gap of +1.14 / +1.40 and lands at
+  −0.19 / −0.18 holdout Sharpe, under the 0.3 gate. Gaps vary across the other proposals:
+  20/100 held up (+0.552, gap about 0, proposed by both models), 20/50 (+0.455) and 100/200
+  (+0.406) also cleared 0.3, while 10/50 and 10/200 stayed below it. This is one holdout
+  slice with ten proposals and multiple comparisons, so treat it as suggestive.
 - **Proposal quality does not transfer.** On the 2015-2019 basket the ranking inverts on
   in-sample score (DeepSeek 0.426 vs GLM 0.409, a dead heat) and GLM's edge shows up only in
   holdout of its best pick (1.229 vs 1.023). With ten proposals across seven assets this
