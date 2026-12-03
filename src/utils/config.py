@@ -60,6 +60,9 @@ class AgentConfig(BaseModel):
     # information about the period the final accept/reject decision is
     # graded on. Set to 0 to disable (restores old in-sample-only behavior).
     holdout_fraction: float = 0.2
+    # Tournament selection rule: "sharpe" (raw in-sample Sharpe, original)
+    # or "dsr" (deflated Sharpe, penalizes winners of large trial families).
+    selection: str = "sharpe"
 
 
 class BacktestConfig(BaseModel):

@@ -502,13 +502,16 @@ def backtest_node(state: AgentState) -> AgentState:
     except Exception:
         logger.warning("Failed to record trials in memory", exc_info=True)
 
-    # Sort by Sharpe
+    # Sort by Sharpe for reporting; the winner is chosen by the configured
+    # selection rule (raw Sharpe by default, deflated Sharpe to penalize
+    # multiple-testing winners — see src/agent/selection.py).
     results.sort(key=lambda x: x.get("sharpe", 0.0), reverse=True)
     state["results"] = results
     state["all_results"] = state.get("all_results", []) + results
 
     if results:
-        best = results[0]
+        from src.agent.selection import select_best
+        best = select_best(results, mode=config.agent.selection)
         previous_best = state.get("best_result")
         if previous_best is not None and previous_best.get("sharpe", float("-inf")) > best.get("sharpe", float("-inf")):
             # Keep the best candidate seen across all iterations. Previously this
