@@ -1,4 +1,4 @@
-# Bench: one harness, two proposer models, two market windows
+# Bench: one harness, two proposer models, three market windows
 
 Same unmodified harness, same strategy (SPY-style dual-moving-average momentum: long while
 fast SMA > slow SMA, else cash), same scoring engine
@@ -75,6 +75,36 @@ Best-IS pick per asset:
 
 TLT and GLD agree because both models proposed 20/100 and 50/200.
 
+## Protocol C — breadth and holding horizon: 50 names, 7-bar and 30-bar holds
+
+A literal "50 stocks over 7 days" cannot work: a 7-bar daily series cannot support an SMA200,
+or any slow window above 7. So the span became the holding horizon instead — daily bars over
+the full 2015-2019 window, the same signal rule as the engine, but the position is sampled
+every H bars and held H bars.
+
+Fifty large caps, all listed before 2015 (AAPL, MSFT, AMZN … MMM, HON, LMT); the 30-bar run
+uses a sector-diverse ten (AAPL, NVDA, JPM, GS, XOM, CVX, JNJ, WMT, DIS, CAT). Same split:
+search 2015-01-02 → 2018-12-28, trailing 20% holdout after. `H=1` reproduces
+`basic_momentum_backtest` to floating-point equality, asserted before the bench ran, so this
+is the engine plus a hold rather than a reimplementation.
+
+| Run | Model | Mean IS Sharpe | Mean holdout of best-IS pick | Tickers clearing 0.3 holdout gate |
+| --- | --- | ---: | ---: | ---: |
+| 50 names, H=7 | deepseek | 0.388 | 0.609 | 34/50 |
+| 50 names, H=7 | glm | 0.387 | 0.787 | 34/50 |
+| 10 names, H=30 | deepseek | 0.378 | 1.063 | 7/10 |
+| 10 names, H=30 | glm | **0.417** | 0.938 | 7/10 |
+| 50 names, H=1 (reference) | deepseek | 0.389 | 0.641 | 33/50 |
+| 50 names, H=1 (reference) | glm | 0.380 | 0.751 | 36/50 |
+
+Best configs by mean IS Sharpe across names:
+
+| Run | Top configs (mean IS / mean holdout) |
+| --- | --- |
+| H=7 | 100/200 0.459 / 1.032 · 20/50 0.438 / 0.604 · 10/50 0.410 / 0.686 |
+| H=30 | 10/200 0.489 / 0.983 · 40/150 0.425 / 0.997 · 10/50 0.409 / 0.820 |
+| H=1 | 20/50 0.448 / 0.571 · 100/200 0.447 / 0.811 · 10/50 0.412 / 0.791 |
+
 ## Takeaways
 
 - **On the anchor slice GLM 5.3 proposes better in-sample picks** — mean 0.934 vs 0.662, best
@@ -91,6 +121,18 @@ TLT and GLD agree because both models proposed 20/100 and 50/200.
 - **Both models converge on the same region** — 20/100 and 50/200 appear in both sets
   regardless of model, and confidence ordering tracks in-sample Sharpe almost mechanically.
   The regime prompt shifts the *rationale* more than the *parameters*.
+- **Breadth erases the model difference.** Over 50 names the two proposers tie at H=7 (0.388 vs
+  0.387) and differ only by noise at H=30 on ten names. The anchor's 0.662-vs-0.934 gap was
+  five correlated configs scored on one instrument; it does not survive a cross-section.
+- **The holding horizon is nearly free but adds no edge.** Going from holding 1 bar to 7 moves
+  mean in-sample Sharpe by 0.001 (0.389 → 0.388) while cutting turnover about sevenfold. At 30
+  bars the ten-name sample is too thin to read: roughly 42 rebalances, so that column is
+  directional only.
+- **Config rankings do not transfer either.** 100/200 tops the 50-name breadth test (0.459),
+  while the SPY anchor crowned GLM's 40/150 (1.216) and the 10-name 30-bar run favours 10/200
+  (0.489). No pair is consistently best across universe or horizon.
+- **Gate pass rates track the window, not the models.** 34/50 names clear the 0.3 holdout gate
+  on this 2015-2019 basket while the same rule and params mostly fail the 2025-26 SPY holdout.
 - Consistent with the harness's thesis: the sealed holdout, not in-sample Sharpe, is the
   honest score, and it is the same score for either proposer here.
 
@@ -105,6 +147,9 @@ TLT and GLD agree because both models proposed 20/100 and 50/200.
   flattering and are not comparable with the 2025-26 anchor holdout.
 - One grading per proposal per window, no re-grading, no multiplicity correction across ten
   proposals and two models. No in-sample Sharpe here is a validated score.
+- Protocol C's 50-name universe and its 7/30-bar horizons were chosen after the SPY anchor and
+  the seven-asset basket were already scored, so protocol C is a robustness check, not a
+  pre-registered test.
 - `20/100` breaches the 0.20 drawdown gate in-sample (23.2%) on the anchor slice; the best
   picks sit at 10-19%.
 
