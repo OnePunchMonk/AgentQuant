@@ -279,11 +279,23 @@ def run_fixture_episode(
     gate_path = RUNS_DIR / f"gate_{run_id}.jsonl"
     holdout_guard_path = RUNS_DIR / f"holdout_guard_{run_id}.json"
 
+    # Anti-reward-hacking trajectory guard: when rewards.whitecircle.enabled
+    # is set in config, score the selected candidate's trajectory with the
+    # White Circle API and veto promotion below min_score.
+    from src.gate.adapters.whitecircle import make_whitecircle_guard
+    from src.utils.config import load_config
+
+    app_cfg = load_config()
+    wc_cfg = app_cfg.rewards.whitecircle
+    trajectory_guard = make_whitecircle_guard(app_cfg) if wc_cfg.enabled else None
+
     episode_result = run_bounded_self_improvement(
         incumbent, dev, val, final_ep, protected, eval_fn, seeds=seeds,
         n_mutations=n_mutations, holdout_guard=FinalHoldoutGuard(holdout_guard_path),
         use_random_baseline=False, rng_seed=rng_seed, structured_failures=structured_failures,
         gate_ledger_path=gate_path,
+        trajectory_guard=trajectory_guard,
+        trajectory_min_score=wc_cfg.min_score,
     )
 
     run_manifest = _build_run_manifest(run_id, ohlcv, incumbent, episode_result)

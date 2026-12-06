@@ -48,6 +48,9 @@ agent:
                                # final accept/reject is graded on this once, not re-asked
   selection: "sharpe"         # tournament selection rule: "sharpe" (raw in-sample Sharpe)
                                # or "dsr" (deflated Sharpe; penalizes winners of large trial families)
+  web_search_provider: "linkup"  # "linkup" (till-date sourced search, needs LINKUP_API_KEY;
+                                 # falls back to "tavily" without it) or "tavily".
+                                 # Env override: AGENTQUANT_WEB_SEARCH_PROVIDER
   risk:
     max_drawdown: 0.20
     max_position_size: 0.50
@@ -123,3 +126,17 @@ strategies:
 
 # Results storage
 results_db_path: ".agentquant/results.db"
+
+# Trajectory rewards for the bounded self-improvement (RL) loop.
+# whitecircle scores each candidate's agentic trajectory with the White Circle
+# API (POST /api/events) and vetoes promotion below min_score, so a candidate
+# cannot earn reward by hacking the validation metric while violating policies.
+# Credentials via env: WHITECIRCLE_API_KEY, WHITECIRCLE_BASE_URL (optional),
+# WHITECIRCLE_ENVIRONMENT_ID (or set environment_id here).
+rewards:
+  whitecircle:
+    enabled: false
+    environment_id: null
+    region: "us"             # "us" -> https://us.whitecircle.com, "eu" -> https://eu.whitecircle.com
+    policies: []             # policy ids to score against; empty = any flagged verdict scores 0
+    min_score: 0.5           # minimum trajectory score in [0,1] required for promotion

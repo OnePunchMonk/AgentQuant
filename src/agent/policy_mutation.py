@@ -232,6 +232,7 @@ class PromotionDecision:
     candidate_mean: Optional[float]
     incumbent_mean: Optional[float]
     protected_delta: Optional[float]
+    trajectory_guard_score: Optional[float] = None
 
 
 def evaluate_promotion(
@@ -245,6 +246,8 @@ def evaluate_promotion(
     gate_family: str = "bounded-policy-promotion",
     candidate_trial_id: str = "candidate",
     incumbent_trial_id: str = "incumbent",
+    trajectory_guard_score: Optional[float] = None,
+    trajectory_min_score: float = 0.5,
 ) -> PromotionDecision:
     """Only promote a candidate policy over the incumbent if it clears a
     standalone search-corrected gate on paired validation episodes AND does
@@ -258,6 +261,10 @@ def evaluate_promotion(
         be a valid apples-to-apples comparison.
       - either protected-episode score is missing -- the regression check
         cannot be verified, so promotion must not proceed as if it passed.
+      - `trajectory_guard_score` is below `trajectory_min_score` -- the
+        candidate's agentic trajectory was flagged by the external
+        trajectory reward (e.g. White Circle policies), so promoting it
+        would reward hacking, not improvement.
     """
     def stop(reason: str, candidate_mean: Optional[float] = None,
              incumbent_mean: Optional[float] = None,
@@ -270,8 +277,19 @@ def evaluate_promotion(
                 outcome=outcome, reason=reason,
                 raw_delta=(candidate_mean - incumbent_mean)
                 if candidate_mean is not None and incumbent_mean is not None else None,
+                trajectory_guard_score=trajectory_guard_score,
             )
-        return PromotionDecision(False, reason, candidate_mean, incumbent_mean, protected_delta)
+        return PromotionDecision(False, reason, candidate_mean, incumbent_mean,
+                                 protected_delta, trajectory_guard_score)
+
+    if (trajectory_guard_score is not None
+            and trajectory_guard_score < trajectory_min_score):
+        return stop(
+            f"trajectory guard flagged the candidate (score "
+            f"{trajectory_guard_score:.3f} < {trajectory_min_score}); "
+            "possible reward hacking, keeping incumbent",
+            outcome="reject",
+        )
 
     if coverage_mismatch:
         return stop(
@@ -335,7 +353,7 @@ def evaluate_promotion(
         gate_decision.outcome == "promote",
         f"gate outcome={gate_decision.outcome}: {gate_decision.reason}; keeping incumbent"
         if gate_decision.outcome != "promote" else gate_decision.reason,
-        cand_mean, inc_mean, protected_delta,
+        cand_mean, inc_mean, protected_delta, trajectory_guard_score,
     )
 
 
@@ -432,6 +450,8 @@ def run_bounded_self_improvement(
     rng_seed: int = 0,
     structured_failures: Optional[List["StructuredFailure"]] = None,
     gate_ledger_path: Path = RUNS_DIR / "policy_promotion_ledger.jsonl",
+    trajectory_guard: Optional[Callable[[HarnessConfig], Optional[float]]] = None,
+    trajectory_min_score: float = 0.5,
 ) -> Dict[str, Any]:
     """Ties inner (eval_fn) and outer (mutation/promotion) loops together.
 
@@ -443,6 +463,12 @@ def run_bounded_self_improvement(
     selection for every candidate (see `_patch_for_failures`); it is ignored
     by the random baseline, which must sample the identical candidate space
     without using the evidence -- that's the whole point of the control.
+
+    `trajectory_guard`, when supplied, maps the selected candidate's policy
+    to an external agentic-trajectory score in [0, 1] (e.g. White Circle, see
+    src.gate.adapters.whitecircle). A score below `trajectory_min_score`
+    vetoes promotion even if the candidate wins the statistical gate -- the
+    anti-reward-hacking check. None disables the guard.
     """
     rng = random.Random(rng_seed)
     run_id = uuid.uuid4().hex
@@ -550,12 +576,29 @@ def run_bounded_self_improvement(
     incumbent_protected = eval_fn(incumbent, protected_episode, seeds[0])
     candidate_protected = eval_fn(best_candidate, protected_episode, seeds[0])
 
+    guard_score: Optional[float] = None
+    if trajectory_guard is not None:
+        try:
+            guard_score = trajectory_guard(best_candidate)
+        except Exception as e:
+            logger.warning("trajectory guard failed (%s); failing closed", type(e).__name__)
+            guard_score = 0.0
+        if guard_score is not None:
+            gate_ledger.append(
+                "decision", family=gate_family, metric="trajectory_guard",
+                candidate_id=candidate_trial_ids[best_candidate.version],
+                outcome="scored", trajectory_guard_score=guard_score,
+                trajectory_min_score=trajectory_min_score,
+            )
+
     decision = evaluate_promotion(
         incumbent_val, candidate_val, incumbent_protected, candidate_protected,
         coverage_mismatch=coverage_mismatch, gate_ledger=gate_ledger,
         gate_family=gate_family,
         candidate_trial_id=candidate_trial_ids[best_candidate.version],
         incumbent_trial_id=incumbent_trial_id,
+        trajectory_guard_score=guard_score,
+        trajectory_min_score=trajectory_min_score,
     )
     selected_policy = best_candidate if decision.promote else incumbent
 
@@ -582,6 +625,7 @@ def run_bounded_self_improvement(
             "candidate_mean": decision.candidate_mean,
             "incumbent_mean": decision.incumbent_mean,
             "protected_delta": decision.protected_delta,
+            "trajectory_guard_score": decision.trajectory_guard_score,
         },
         "selected_policy_version": selected_policy.version,
         "final_holdout_scores": final_scores,

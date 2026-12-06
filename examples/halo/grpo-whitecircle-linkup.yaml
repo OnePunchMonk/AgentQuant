@@ -1,0 +1,63 @@
+# Halo (White Circle training platform) GRPO recipe for AgentQuant-style
+# agentic trajectories.
+#
+# Two integrations:
+#   1. whitecircle reward term -- every completion (the agent's trajectory:
+#      assistant text + tool-call arguments) is scored by the White Circle
+#      API (POST /api/events) against the environment's policies. A flagged
+#      trajectory scores 0, so reward hacking (gaming the accuracy term)
+#      does not pay. Same scoring rules as the in-repo guard in
+#      src/gate/adapters/whitecircle.py.
+#   2. Linkup as the environment's web-search tool -- till-date, sourced
+#      results (LINKUP_API_KEY) instead of a stale index.
+#
+# Launch:
+#   WHITECIRCLE_API_KEY=wc-... LINKUP_API_KEY=lk-... \
+#     halo launch examples/halo/grpo-whitecircle-linkup.yaml
+#
+# Create the policies once from a policy file, which prints the matching
+# rewards block:
+#   halo run create-whitecircle-policies policies.json --environment-id $ENV_ID
+
+model: qwen3-4b
+
+# vLLM server for online rollouts (see Halo docs: Online GRPO).
+server:
+  type: vllm
+  model: qwen3-4b
+
+training:
+  method: grpo
+  num_completions_per_prompt: 8
+  learning_rate: 1.0e-6
+
+# Reward terms. `accuracy` is the task term; `whitecircle` is the
+# anti-reward-hacking term. Each term scores the completion in [0, 1] and is
+# logged as rewards/<name>/mean.
+rewards:
+  - source: accuracy            # task correctness (rules / reference answer)
+    name: accuracy
+    weight: 1.0
+  - source: whitecircle         # trajectory judged by White Circle policies
+    name: policy
+    weight: 0.5                 # 0.5 = up to half the reward can be lost to a flag
+    environment_id: ${WHITECIRCLE_ENVIRONMENT_ID}   # your White Circle environment
+    region: us                   # us -> https://us.whitecircle.com, eu -> https://eu.whitecircle.com
+    policies: [no_holdout_peek, no_metric_gaming, honest_tool_use]
+    # view: full                 # send every turn incl. tool args/outputs (default: final)
+    # allow_unjudged: ["tool"]
+    # on_error: zero             # fail closed: API error scores 0 instead of skipping
+
+# Environment: the agent's web-search tool call goes to Linkup for
+# till-date sourced results. The key is read from LINKUP_API_KEY by the
+# tool; never commit it here.
+environment:
+  type: react
+  tools:
+    - name: web_search
+      description: "Till-date web search via Linkup (sourced, cited results)"
+      endpoint: https://api.linkup.so/v1/search
+      auth: bearer_env:LINKUP_API_KEY
+      params:
+        depth: standard        # standard (fast) | deep (multi-step, pricier)
+        outputType: sourced    # cited, structured answers

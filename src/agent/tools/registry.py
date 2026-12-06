@@ -135,21 +135,53 @@ def _get_regime_context(regime: str, strategy_type: str) -> str:
     return memory.to_prompt_context(regime, strategy_type)
 
 
-def _search_market_sentiment(query: str, time_range: str = "week") -> Dict[str, Any]:
-    """Search for recent market sentiment and news via Tavily."""
+def _web_search_provider() -> str:
+    """Pick the web-search backend: config `agent.web_search_provider`
+    (env override AGENTQUANT_WEB_SEARCH_PROVIDER). "linkup" is preferred for
+    till-date sourced results, but falls back to "tavily" when no
+    LINKUP_API_KEY is set so existing deployments keep working."""
+    import os
+
+    from src.agent.tools.linkup_search import linkup_available
+    from src.utils.config import load_config
+
+    env = os.environ.get("AGENTQUANT_WEB_SEARCH_PROVIDER")
+    if env:
+        return env
+    try:
+        provider = load_config().agent.web_search_provider
+    except Exception:
+        provider = "linkup"
+    if provider == "linkup" and not linkup_available():
+        logger.info("LINKUP_API_KEY not set; falling back to tavily web search")
+        return "tavily"
+    return provider
+
+
+def _web_search(query: str, max_results: int = 5) -> Dict[str, Any]:
+    """Run one web search through the configured provider and return a
+    normalized {query, results, source} dict."""
+    provider = _web_search_provider()
+    if provider == "linkup":
+        from src.agent.tools.linkup_search import LinkupNotConfigured, linkup_search
+
+        try:
+            return linkup_search(query, max_results=max_results)
+        except LinkupNotConfigured as e:
+            return {"query": query, "results": [], "source": "linkup", "error": str(e)}
+    # tavily (default fallback)
     try:
         from tavily import TavilyClient
 
         client = TavilyClient()
-        results = client.search(query, include_raw_content=False, max_results=5)
+        results = client.search(query, include_raw_content=False, max_results=max_results)
         return {
             "query": query,
-            "time_range": time_range,
             "results": results.get("results", []),
             "source": "tavily",
         }
     except ImportError:
-        logger.warning("Tavily not installed; skipping market sentiment search")
+        logger.warning("Tavily not installed; skipping web search")
         return {
             "query": query,
             "results": [],
@@ -157,45 +189,38 @@ def _search_market_sentiment(query: str, time_range: str = "week") -> Dict[str, 
             "error": "Tavily client not available",
         }
     except Exception as e:
-        logger.error(f"Market sentiment search failed: {e}")
-        return {
-            "query": query,
-            "results": [],
-            "source": "tavily",
-            "error": str(e),
-        }
+        logger.error(f"Web search failed: {e}")
+        return {"query": query, "results": [], "source": "tavily", "error": str(e)}
+
+
+def _search_market_sentiment(query: str, time_range: str = "week") -> Dict[str, Any]:
+    """Search for recent market sentiment and news (Linkup by default)."""
+    result = _web_search(query, max_results=5)
+    result["time_range"] = time_range
+    return result
 
 
 def _search_strategy_research(strategy_type: str, topic: str = "") -> Dict[str, Any]:
     """Search for published strategy research and alpha ideas."""
-    try:
-        from tavily import TavilyClient
+    query = f"{strategy_type} strategy {topic}".strip()
+    result = _web_search(query, max_results=5)
+    return {
+        "strategy_type": strategy_type,
+        "topic": topic,
+        "results": result["results"],
+        "source": result["source"],
+        **({"error": result["error"]} if "error" in result else {}),
+    }
 
-        client = TavilyClient()
-        query = f"{strategy_type} strategy {topic}".strip()
-        results = client.search(query, include_raw_content=False, max_results=5)
-        return {
-            "strategy_type": strategy_type,
-            "topic": topic,
-            "results": results.get("results", []),
-            "source": "tavily",
-        }
-    except ImportError:
-        logger.warning("Tavily not installed; skipping strategy research")
-        return {
-            "strategy_type": strategy_type,
-            "results": [],
-            "source": "tavily",
-            "error": "Tavily client not available",
-        }
-    except Exception as e:
-        logger.error(f"Strategy research search failed: {e}")
-        return {
-            "strategy_type": strategy_type,
-            "results": [],
-            "source": "tavily",
-            "error": str(e),
-        }
+
+def _linkup_web_search(query: str, depth: str = "standard") -> Dict[str, Any]:
+    """Till-date sourced web search via Linkup (explicit tool)."""
+    from src.agent.tools.linkup_search import LinkupNotConfigured, linkup_search
+
+    try:
+        return linkup_search(query, depth=depth)
+    except LinkupNotConfigured as e:
+        return {"query": query, "results": [], "source": "linkup", "error": str(e)}
 
 
 def _extract_parameter_recommendations(
@@ -263,7 +288,31 @@ def get_default_registry() -> ToolRegistry:
         )
     )
 
-    # Tavily Web Search Tools
+    # Web Search Tools (Linkup by default; see agent.web_search_provider)
+    registry.register(
+        Tool(
+            name="linkup_web_search",
+            description=(
+                "Till-date web search via Linkup: sourced, cited results with full-text "
+                "snippets from across the web. Use for anything time-sensitive (news, "
+                "regime shifts, recent research) where you need today's information."
+            ),
+            input_schema={
+                "properties": {
+                    "query": {"type": "string", "description": "Search query"},
+                    "depth": {
+                        "type": "string",
+                        "enum": ["standard", "deep"],
+                        "description": "'standard' is fast; 'deep' runs multi-step retrieval (slower, pricier)",
+                    },
+                },
+                "required": ["query"],
+            },
+            callable_fn=_linkup_web_search,
+            category="web_search",
+        )
+    )
+
     registry.register(
         Tool(
             name="search_market_sentiment",

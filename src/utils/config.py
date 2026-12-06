@@ -71,6 +71,10 @@ class AgentConfig(BaseModel):
     # Tournament selection rule: "sharpe" (raw in-sample Sharpe, original)
     # or "dsr" (deflated Sharpe, penalizes winners of large trial families).
     selection: Literal["sharpe", "dsr"] = "sharpe"
+    # Web-search backend for the agent's search tools: "linkup" (till-date,
+    # sourced results; needs LINKUP_API_KEY, falls back to tavily without it)
+    # or "tavily". Env override: AGENTQUANT_WEB_SEARCH_PROVIDER.
+    web_search_provider: Literal["linkup", "tavily"] = "linkup"
 
 
 class BacktestConfig(BaseModel):
@@ -128,6 +132,33 @@ class DataConfig(BaseModel):
     fred_series: Dict[str, str] = Field(default_factory=dict)
 
 
+class WhiteCircleRewardConfig(BaseModel):
+    """White Circle (whitecircle.com) trajectory reward for the bounded
+    self-improvement loop. Scores each candidate's agentic trajectory via
+    the White Circle API (POST /api/events) against environment policies and
+    vetoes promotion when the score falls below `min_score` -- the
+    anti-reward-hacking guard: a candidate that games the validation metric
+    but violates behavioural policies does not get promoted.
+
+    Credentials come from env vars, never from this file:
+      WHITECIRCLE_API_KEY   (required when enabled)
+      WHITECIRCLE_BASE_URL  (optional; default https://us.whitecircle.com)
+      WHITECIRCLE_ENVIRONMENT_ID (or set environment_id here)
+    """
+    enabled: bool = False
+    environment_id: Optional[str] = None
+    region: Literal["us", "eu"] = "us"
+    # Policy ids to score against; empty = any flagged verdict scores 0.
+    policies: List[str] = Field(default_factory=list)
+    # Minimum trajectory score required for promotion (score is in [0, 1];
+    # a flagged trajectory scores 0).
+    min_score: float = 0.5
+
+
+class RewardsConfig(BaseModel):
+    whitecircle: WhiteCircleRewardConfig = WhiteCircleRewardConfig()
+
+
 class StrategyGridEntry(BaseModel):
     """A single parameter set in a strategy's grid."""
     model_config = {"extra": "allow"}
@@ -156,6 +187,7 @@ class AppConfig(BaseModel):
     strategies: List[StrategyConfig] = Field(default_factory=list)
     results_db_path: str = str(RUNS_DIR / "results.db")
     memory: MemoryConfig = MemoryConfig()
+    rewards: RewardsConfig = RewardsConfig()
 
     @field_validator("log_level")
     @classmethod
