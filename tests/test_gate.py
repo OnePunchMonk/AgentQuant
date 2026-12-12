@@ -282,3 +282,89 @@ def test_prospective_commit_tamper_breaks_ledger(tmp_path):
     ledger.write_text(text.replace("dry-run-harness", "tampered-harness", 1))
     with pytest.raises(LedgerIntegrityError):
         Ledger(ledger).verify()
+
+
+def test_duplicate_trial_id_raises_instead_of_overwriting(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    for tid, scores in (("inc", [0.1, 0.2, 0.1, 0.2]), ("c", [1.0, 1.1, 1.0, 1.1]), ("inc", [0.5, 0.6, 0.5, 0.6])):
+        with ledger.trial(config={}, trial_id=tid, family="f", metric="score") as t:
+            t.record(scores=scores)
+    with pytest.raises(ValueError, match="duplicate trial_id"):
+        Gate(ledger, family="f", metric="score", n_bootstrap=999).evaluate("c", "inc")
+
+
+def test_zero_variance_trial_is_excluded_from_maxt_but_counted(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    scores = {
+        "inc": [0.1, 0.2, 0.1, 0.2, 0.3],
+        "flat": [0.1, 0.2, 0.1, 0.2, 0.3],  # zero-variance paired diff vs incumbent
+        "win": [2.0, 2.1, 2.2, 2.0, 2.1],
+    }
+    for name, sc in scores.items():
+        with ledger.trial(config={}, trial_id=name, family="f", metric="score") as t:
+            t.record(scores=sc)
+    d = Gate(ledger, family="f", metric="score", n_bootstrap=999).evaluate(
+        "win", "inc", protected_candidate=1.0, protected_incumbent=0.0)
+    assert d.outcome == "promote"  # not "insufficient_evidence"
+    assert d.n_trials_in_family == 3  # degenerate trial still counted in the family
+    assert "zero-variance/NaN trial(s) excluded from maxT" in d.reason
+
+
+def test_all_degenerate_family_gives_specific_reason(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    for name, sc in (("inc", [0.1, 0.2, 0.1, 0.2, 0.3]), ("flat", [0.1, 0.2, 0.1, 0.2, 0.3])):
+        with ledger.trial(config={}, trial_id=name, family="f", metric="score") as t:
+            t.record(scores=sc)
+    d = Gate(ledger, family="f", metric="score", n_bootstrap=999).evaluate("flat", "inc")
+    assert d.outcome == "insufficient_evidence"
+    assert "zero-variance or NaN" in d.reason
+
+
+def test_dsr_check_uses_only_active_metric_direction_trials(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    for name, sc in {
+        "inc": [0.3, 0.1, 0.4, 0.2, 0.3, 0.1, 0.2, 0.3],
+        "win": [2.4, 2.1, 2.6, 2.2, 2.5, 2.3, 2.4, 2.6],
+    }.items():
+        with ledger.trial(config={}, trial_id=name, family="f", metric="validation_sharpe") as t:
+            t.record(scores=sc, n_obs=60)
+    # Same family but a different metric/direction: must not enter the SR0 hurdle.
+    with ledger.trial(config={}, trial_id="wild", family="f", metric="other_metric", direction="min") as t:
+        t.record(scores=[100.0] * 8, n_obs=60)
+    d = Gate(ledger, family="f", metric="validation_sharpe", n_bootstrap=999).evaluate(
+        "win", "inc", protected_candidate=2.0, protected_incumbent=0.2)
+    active = [e for e in ledger.entries()
+              if e["type"] == "trial" and e["metric"] == "validation_sharpe" and e["direction"] == "max"]
+    _, expected_excess, _ = Gate._dsr_check([2.4, 2.1, 2.6, 2.2, 2.5, 2.3, 2.4, 2.6], active, 60)
+    assert d.deflated_delta == pytest.approx(expected_excess)
+
+
+def test_dsr_effective_n_obs_defaults_to_seeds_times_n_obs():
+    trials = [{"scores": [0.01, 0.02, 0.03]}, {"scores": [0.02, 0.03, 0.04]}, {"scores": [0.015, 0.025, 0.035]}]
+    cand = [0.05] * 10
+    _, _, reason_default = Gate._dsr_check(cand, trials, 60)
+    _, _, reason_explicit = Gate._dsr_check(cand, trials, 60, effective_n_obs=len(cand) * 60)
+    _, _, reason_fewer = Gate._dsr_check(cand, trials, 60, effective_n_obs=10)
+    assert reason_default == reason_explicit  # documented default: historical behaviour
+    assert reason_fewer != reason_default  # a smaller effective sample deflates more
+
+
+def test_periods_per_year_is_a_gate_parameter_defaulting_to_252(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    assert Gate(ledger, family="f", metric="score").periods_per_year == 252.0
+    assert Gate(ledger, family="f", metric="score", periods_per_year=126.0).periods_per_year == 126.0
+
+
+def test_method_composes_block_and_dsr(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    for name, scores in {
+        "inc": [0.2, 0.1, 0.2, 0.1, 0.2, 0.1],
+        "win": [2.0, 2.1, 2.2, 2.0, 2.1, 2.2],
+        "noise": [0.1, 0.2, 0.1, 0.2, 0.1, 0.2],
+    }.items():
+        with ledger.trial(config={}, trial_id=name, family="f", metric="validation_sharpe") as t:
+            t.record(scores=scores, n_obs=60)
+    d = Gate(ledger, family="f", metric="validation_sharpe", n_bootstrap=999,
+             inference="block", block_size=3).evaluate(
+        "win", "inc", protected_candidate=2.0, protected_incumbent=0.2)
+    assert d.method == "paired-maxT-bootstrap+block+dsr"
