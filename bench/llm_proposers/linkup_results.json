@@ -1,0 +1,138 @@
+{
+ "as_of": "2026-06-11",
+ "queries": [
+  "S&P 500 stock market outlook",
+  "Apple Microsoft Nvidia Amazon Alphabet Meta Broadcom Costco Netflix Tesla stock news"
+ ],
+ "baselines": {
+  "buy_hold_holdout_sharpe_mean": 0.0654220614251358,
+  "grid_oracle_search_pick": [
+   5,
+   30
+  ],
+  "grid_search_sharpe": 0.12369825963514777,
+  "grid_holdout_sharpe": -0.45712251525320885
+ },
+ "runs": [
+  {
+   "model": "vibe:mistral-large-4-0",
+   "history": [
+    [
+     15,
+     20,
+     -0.5212024942279354
+    ],
+    [
+     5,
+     20,
+     0.03361839363039645
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 1
+  },
+  {
+   "model": "vibe:deepseek-v4-1-flash-1017",
+   "history": [
+    [
+     5,
+     20,
+     0.03361839363039645
+    ],
+    [
+     15,
+     20,
+     -0.5212024942279354
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 1
+  },
+  {
+   "model": "vibe:zai-glm-5-3",
+   "history": [
+    [
+     5,
+     20,
+     0.03361839363039645
+    ],
+    [
+     5,
+     50,
+     -0.08400367540703393
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 1
+  },
+  {
+   "model": "agy:claude-sonnet-5-5-high",
+   "history": [
+    [
+     10,
+     30,
+     -0.5319918903163162
+    ],
+    [
+     20,
+     80,
+     -0.35728766563267217
+    ],
+    [
+     30,
+     100,
+     -0.6838029922067843
+    ]
+   ],
+   "pick": [
+    20,
+    80
+   ],
+   "search_sharpe": -0.35728766563267217,
+   "holdout_sharpe": -0.6974527376201891,
+   "invalid": 0
+  },
+  {
+   "model": "codex:gpt-5.6-luna",
+   "history": [
+    [
+     5,
+     20,
+     0.03361839363039645
+    ],
+    [
+     10,
+     20,
+     -0.23823744671667563
+    ],
+    [
+     15,
+     20,
+     -0.5212024942279354
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 0
+  }
+ ]
+}

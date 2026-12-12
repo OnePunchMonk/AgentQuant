@@ -55,3 +55,20 @@ slow=30) holdout Sharpe -0.46.
 
 Model calls use `--enabled-tools none` in Vibe and read-only sandboxing in Codex. Working directory is an
 empty folder so models cannot explore data files.
+
+## Linkup Rewind news as context (universe)
+
+`linkup_exp.py` runs the same universe loop with Linkup Rewind search results as of 2026-06-11
+(the search cutoff) in every prompt. Context is the same for all models, saved in the run output.
+Set `LINKUP_REWIND_API_KEY` first.
+
+| Model | With news (pick / holdout Sharpe) | Without news (pick / holdout Sharpe) |
+|---|---|---|
+| mistral-large-4-0 | 5/20 / -0.82 | 5/20 / -0.82 |
+| deepseek-v4-1-flash-1017 | 5/20 / -0.82 | 15/50 / -0.38 |
+| zai-glm-5-3 | 5/20 / -0.82 | 20/50 / -0.45 |
+| claude-sonnet-5-5-high (agy) | 20/80 / -0.70 | 5/20 / -0.82 |
+| gpt-5.6-luna (Codex) | 5/20 / -0.82 | 10/20 / -0.46 |
+
+One seed, one run per model. Rewind snippets were mixed in date and relevance, and the news did not
+improve any holdout result. Results are in `linkup_results.json`.
