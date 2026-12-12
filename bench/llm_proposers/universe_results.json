@@ -1,0 +1,140 @@
+{
+ "tickers": [
+  "AAPL",
+  "AMZN",
+  "AVGO",
+  "COST",
+  "GOOGL",
+  "META",
+  "MSFT",
+  "NFLX",
+  "NVDA",
+  "TSLA"
+ ],
+ "baselines": {
+  "buy_hold_holdout_sharpe_mean": 0.0654220614251358,
+  "grid_oracle_search_pick": [
+   5,
+   30
+  ],
+  "grid_search_sharpe": 0.12369825963514777,
+  "grid_holdout_sharpe": -0.45712251525320885
+ },
+ "runs": [
+  {
+   "model": "vibe:mistral-large-4-0",
+   "history": [
+    [
+     5,
+     20,
+     0.03361839363039645
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 2,
+   "seconds": 196.7
+  },
+  {
+   "model": "vibe:zai-glm-5-3",
+   "history": [
+    [
+     20,
+     50,
+     -0.3560576188153798
+    ]
+   ],
+   "pick": [
+    20,
+    50
+   ],
+   "search_sharpe": -0.3560576188153798,
+   "holdout_sharpe": -0.4491506281227394,
+   "invalid": 2,
+   "seconds": 112.3
+  },
+  {
+   "model": "vibe:deepseek-v4-1-flash-1017",
+   "history": [
+    [
+     15,
+     50,
+     -0.2726960742593071
+    ],
+    [
+     15,
+     20,
+     -0.5212024942279354
+    ]
+   ],
+   "pick": [
+    15,
+    50
+   ],
+   "search_sharpe": -0.2726960742593071,
+   "holdout_sharpe": -0.37946639429934315,
+   "invalid": 1,
+   "seconds": 135.2
+  },
+  {
+   "model": "agy:claude-sonnet-5-5-high",
+   "history": [
+    [
+     10,
+     30,
+     -0.5319918903163162
+    ],
+    [
+     5,
+     20,
+     0.03361839363039645
+    ],
+    [
+     10,
+     20,
+     -0.23823744671667563
+    ]
+   ],
+   "pick": [
+    5,
+    20
+   ],
+   "search_sharpe": 0.03361839363039645,
+   "holdout_sharpe": -0.823435758408159,
+   "invalid": 0,
+   "seconds": 27.4
+  },
+  {
+   "model": "codex:gpt-5.6-luna",
+   "history": [
+    [
+     10,
+     30,
+     -0.5319918903163162
+    ],
+    [
+     15,
+     20,
+     -0.5212024942279354
+    ],
+    [
+     10,
+     20,
+     -0.23823744671667563
+    ]
+   ],
+   "pick": [
+    10,
+    20
+   ],
+   "search_sharpe": -0.23823744671667563,
+   "holdout_sharpe": -0.4593739763665946,
+   "invalid": 0,
+   "seconds": 183.1
+  }
+ ]
+}
